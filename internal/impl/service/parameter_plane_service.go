@@ -416,6 +416,13 @@ func NewTechnicalRequirementService(db *gorm.DB) *TechnicalRequirementService {
 
 const techReqTable = "inspection_technical_requirements"
 
+// techReqVariantCols 变体族列（V020，账 11 收链 2026-11-18）：NOT NULL DEFAULT ”，
+// ” 哨兵=不限维度，进 8 列 PK；三键 API=精确命中变体族 ” 行（spring IdClass 便利
+// 构造子同裁定——现库变体行全 ”，行级即族级；变体行族级语义无消费方，不顺手做）。
+const techReqVariantWhere = " AND brand = '' AND model = '' AND spec = '' AND grade = '' AND sieve = ''"
+
+const techReqVariantOrder = ", brand asc, model asc, spec asc, grade asc, sieve asc"
+
 func dtoTechReq(row map[string]any) map[string]any {
 	return map[string]any{
 		"tenantId":                row["tenant_id"],
@@ -447,11 +454,11 @@ func dtoTechReq(row map[string]any) map[string]any {
 	}
 }
 
-// findTechReq tenant + 三键寻址（未知 → 404）。
+// findTechReq tenant + 三键寻址（未知 → 404；三键=精确命中变体族 ” 行，V020）。
 func (s *TechnicalRequirementService) findTechReq(tenantID, objectCode, parameterCode, standardCode string) (map[string]any, error) {
 	var rows []map[string]any
 	err := s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?",
+		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
 			tenantID, objectCode, parameterCode, standardCode).
 		Find(&rows)
 	if err.Error != nil {
@@ -479,7 +486,7 @@ func (s *TechnicalRequirementService) ListTechReqs(tenantID, objectCode, paramet
 		q = q.Where("verification_status = ?", status)
 	}
 	var rows []map[string]any
-	if err := q.Order("sort_order asc, inspection_object_code asc, inspection_parameter_code asc, judgment_standard_code asc").
+	if err := q.Order("sort_order asc, inspection_object_code asc, inspection_parameter_code asc, judgment_standard_code asc" + techReqVariantOrder).
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -512,7 +519,8 @@ type CreateTechReqInput struct {
 	SortOrder                                               *int32
 }
 
-// CreateTechReq 新建（三键必填；同 PK merge；缺省 numeric/≥/manual/draft）。
+// CreateTechReq 新建（三键必填；同 PK merge=精确命中变体族 ” 行（V020）；
+// 缺省 numeric/≥/manual/draft；变体 nil 归一 ”）。
 func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[string]any, error) {
 	if in.InspectionObjectCode == "" || in.InspectionParameterCode == "" || in.JudgmentStandardCode == "" {
 		return nil, familyerrors.ErrBadRequest(
@@ -541,20 +549,20 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 		"clause":                    in.Clause,
 		"source_page":               in.SourcePage,
 		"source_hash":               in.SourceHash,
-		"brand":                     in.Brand,
-		"model":                     in.Model,
-		"grade":                     in.Grade,
-		"spec":                      in.Spec,
-		"sieve":                     in.Sieve,
+		"brand":                     derefStrVal(in.Brand), // V020（账 11 收链）：nil 归一 ''，写 NULL 即 23502→500
+		"model":                     derefStrVal(in.Model),
+		"grade":                     derefStrVal(in.Grade),
+		"spec":                      derefStrVal(in.Spec),
+		"sieve":                     derefStrVal(in.Sieve),
 		"remark":                    in.Remark,
 		"sort_order":                derefOr(in.SortOrder, 0),
 		"created_at":                now, "updated_at": now,
 	}
 	if _, err := s.findTechReq(in.TenantID, in.InspectionObjectCode,
 		in.InspectionParameterCode, in.JudgmentStandardCode); err == nil {
-		// 同 PK merge（tenant 收口内）
+		// 同 PK merge（tenant 收口内；三键=精确命中变体族 '' 行，V020）
 		if err := s.DB.Table(techReqTable).
-			Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?",
+			Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
 				in.TenantID, in.InspectionObjectCode, in.InspectionParameterCode, in.JudgmentStandardCode).
 			Updates(row).Error; err != nil {
 			return nil, err
@@ -604,7 +612,7 @@ func (s *TechnicalRequirementService) UpdateTechReq(tenantID, objectCode, parame
 		updates["sort_order"] = *in.SortOrder
 	}
 	if err := s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?",
+		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
 			tenantID, objectCode, parameterCode, standardCode).
 		Updates(updates).Error; err != nil {
 		return nil, err
@@ -622,13 +630,13 @@ type UpdateTechReqInput struct {
 	SortOrder                                               *int32
 }
 
-// DeleteTechReq 删除（未知 → 404）。
+// DeleteTechReq 删除（未知 → 404；三键=精确命中变体族 ” 行，V020）。
 func (s *TechnicalRequirementService) DeleteTechReq(tenantID, objectCode, parameterCode, standardCode string) error {
 	if _, err := s.findTechReq(tenantID, objectCode, parameterCode, standardCode); err != nil {
 		return err
 	}
 	return s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?",
+		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
 			tenantID, objectCode, parameterCode, standardCode).
 		Delete(nil).Error
 }

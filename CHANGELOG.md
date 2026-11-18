@@ -2,6 +2,16 @@
 
 格式照 `v<MAJOR>.<MINOR>.<PATCH>-<YYYYMMDD>`（tag 即放行：全量回归绿后打 tag）。
 
+## [Unreleased]
+
+- fix(tech-req): tech_req PK 扩维收链（账 11，V020 shared 0010_red_surge 镜像）——本仓技术要求写面
+  是 raw Table() SQL（生成 entity 无人消费）。四处镜像：① `CreateTechReq` 五变体 `derefStrVal`
+  nil 归一 ''（'' 哨兵=不限维度，写 NULL 即 23502 → 500）；② find/merge/Update/Delete 四处三键
+  WHERE 追加 `brand/model/spec/grade/sieve = ''`（三键 API=精确命中变体族 '' 行，spring IdClass
+  同裁定）；③ list ORDER BY 追加变体族稳定序。**验证推迟**：L4 全 feature 测试被预存漂移族阻断
+  （`inspection_objects.inspection_specialty_code` 42703——DB 已撤该列，对象种子 500 在上游），
+  本批前后失败集等量 21 条（零新增红）；写面行为验证随漂移族修复批收口（挂账）。
+
 ## v0.2.0-20261027 (2026-10-27)
 
 REQ-2026-004 lab-go 全量业务切片——骨架态推到全量业务面（配方照 REQ-2026-003 saas-go，语义源换 lab rails 同门）：
