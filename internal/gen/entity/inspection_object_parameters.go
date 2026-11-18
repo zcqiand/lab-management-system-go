@@ -11,15 +11,19 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionObjectParameters maps public.inspection_object_parameters.
 type InspectionObjectParameters struct {
-	InspectionObjectCode    string  `gorm:"column:inspection_object_code;primaryKey"`
-	InspectionParameterCode string  `gorm:"column:inspection_parameter_code;primaryKey"`
-	QualificationLevel      string  `gorm:"column:qualification_level"`
-	SourcePage              *int32  `gorm:"column:source_page"`
-	Remark                  *string `gorm:"column:remark"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
+	InspectionObjectCode    string    `gorm:"column:inspection_object_code;primaryKey"`
+	InspectionParameterCode string    `gorm:"column:inspection_parameter_code;primaryKey"`
+	QualificationLevel      string    `gorm:"column:qualification_level"`
+	SourcePage              *int32    `gorm:"column:source_page"`
+	Remark                  *string   `gorm:"column:remark"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

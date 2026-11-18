@@ -8,18 +8,21 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionReportNames maps public.inspection_report_names.
 type InspectionReportNames struct {
-	Code         string  `gorm:"column:code;primaryKey"`
-	Name         string  `gorm:"column:name"`
-	FullName     *string `gorm:"column:full_name"`
-	TemplatePath *string `gorm:"column:template_path"`
-	SummaryName  *string `gorm:"column:summary_name"`
-	ExtFields    *[]byte `gorm:"column:ext_fields;type:jsonb"`
-	Description  *string `gorm:"column:description"`
-	SortOrder    int32   `gorm:"column:sort_order"`
-	CreatedAt    string  `gorm:"column:created_at"`
-	UpdatedAt    string  `gorm:"column:updated_at"`
+	Code         string    `gorm:"column:code;primaryKey"`
+	Name         string    `gorm:"column:name"`
+	FullName     *string   `gorm:"column:full_name"`
+	TemplatePath *string   `gorm:"column:template_path"`
+	SummaryName  *string   `gorm:"column:summary_name"`
+	Description  *string   `gorm:"column:description"`
+	SortOrder    int32     `gorm:"column:sort_order"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
+	UpdatedAt    time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

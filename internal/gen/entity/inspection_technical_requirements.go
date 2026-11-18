@@ -6,39 +6,42 @@
 //
 // 字段含义见 lab-management-system-shared/src/db/schema.ts。
 //
-// 复合主键（inspection_object_code + inspection_parameter_code + judgment_standard_code）：GORM 多 primaryKey 字段即联合主键；
+// 复合主键（inspection_object_code + inspection_parameter_code + judgment_standard_code + brand + model + spec + grade + sieve）：GORM 多 primaryKey 字段即联合主键；
 // 手写层 upsert/delete 按两列定位（link=整行覆盖，unlink=幂等 no-op）。
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionTechnicalRequirements maps public.inspection_technical_requirements.
 type InspectionTechnicalRequirements struct {
-	InspectionObjectCode    string  `gorm:"column:inspection_object_code;primaryKey"`
-	InspectionParameterCode string  `gorm:"column:inspection_parameter_code;primaryKey"`
-	JudgmentStandardCode    string  `gorm:"column:judgment_standard_code;primaryKey"`
-	Conditions              *string `gorm:"column:conditions"`
-	ValueType               string  `gorm:"column:value_type"`
-	MinValue                *int32  `gorm:"column:min_value"`
-	MaxValue                *int32  `gorm:"column:max_value"`
-	TargetValue             *string `gorm:"column:target_value"`
-	Expression              *string `gorm:"column:expression"`
-	Unit                    *string `gorm:"column:unit"`
-	Comparison              string  `gorm:"column:comparison"`
-	JudgmentMode            string  `gorm:"column:judgment_mode"`
-	VerificationStatus      string  `gorm:"column:verification_status"`
-	Clause                  *string `gorm:"column:clause"`
-	SourcePage              *int32  `gorm:"column:source_page"`
-	SourceHash              *string `gorm:"column:source_hash"`
-	Brand                   *string `gorm:"column:brand"`
-	Model                   *string `gorm:"column:model"`
-	Grade                   *string `gorm:"column:grade"`
-	Spec                    *string `gorm:"column:spec"`
-	Sieve                   *string `gorm:"column:sieve"`
-	Remark                  *string `gorm:"column:remark"`
-	SortOrder               int32   `gorm:"column:sort_order"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
-	TenantId                string  `gorm:"column:tenant_id"`
+	InspectionObjectCode    string    `gorm:"column:inspection_object_code;primaryKey"`
+	InspectionParameterCode string    `gorm:"column:inspection_parameter_code;primaryKey"`
+	JudgmentStandardCode    string    `gorm:"column:judgment_standard_code;primaryKey"`
+	Conditions              *string   `gorm:"column:conditions"`
+	ValueType               string    `gorm:"column:value_type"`
+	MinValue                *float64  `gorm:"column:min_value"`
+	MaxValue                *float64  `gorm:"column:max_value"`
+	TargetValue             *string   `gorm:"column:target_value"`
+	Expression              *string   `gorm:"column:expression"`
+	Unit                    *string   `gorm:"column:unit"`
+	Comparison              string    `gorm:"column:comparison"`
+	JudgmentMode            string    `gorm:"column:judgment_mode"`
+	VerificationStatus      string    `gorm:"column:verification_status"`
+	Clause                  *string   `gorm:"column:clause"`
+	SourcePage              *int32    `gorm:"column:source_page"`
+	SourceHash              *string   `gorm:"column:source_hash"`
+	Brand                   string    `gorm:"column:brand;primaryKey"`
+	Model                   string    `gorm:"column:model;primaryKey"`
+	Grade                   string    `gorm:"column:grade;primaryKey"`
+	Spec                    string    `gorm:"column:spec;primaryKey"`
+	Sieve                   string    `gorm:"column:sieve;primaryKey"`
+	Remark                  *string   `gorm:"column:remark"`
+	SortOrder               int32     `gorm:"column:sort_order"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

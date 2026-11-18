@@ -8,19 +8,23 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // TestRecords maps public.test_records.
 type TestRecords struct {
-	Id              string  `gorm:"column:id;primaryKey"`
-	SampleId        string  `gorm:"column:sample_id"`
-	ParameterCode   string  `gorm:"column:parameter_code"`
-	StandardCode    *string `gorm:"column:standard_code"`
-	RequirementCode *string `gorm:"column:requirement_code"`
-	Requirement     string  `gorm:"column:requirement"`
-	Result          string  `gorm:"column:result"`
-	Verdict         *string `gorm:"column:verdict"`
-	CreatedAt       string  `gorm:"column:created_at"`
-	UpdatedAt       string  `gorm:"column:updated_at"`
-	TenantId        string  `gorm:"column:tenant_id"`
+	Id            string    `gorm:"column:id;primaryKey"`
+	SampleId      string    `gorm:"column:sample_id"`
+	ParameterCode string    `gorm:"column:parameter_code"`
+	StandardCode  *string   `gorm:"column:standard_code"`
+	Requirement   string    `gorm:"column:requirement"`
+	Result        string    `gorm:"column:result"`
+	Verdict       *string   `gorm:"column:verdict"`
+	CreatedAt     time.Time `gorm:"column:created_at"`
+	UpdatedAt     time.Time `gorm:"column:updated_at"`
+	TenantId      string    `gorm:"column:tenant_id"`
+	Ext           []byte    `gorm:"column:ext;type:jsonb"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

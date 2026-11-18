@@ -11,12 +11,16 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionStandardParameters maps public.inspection_standard_parameters.
 type InspectionStandardParameters struct {
-	InspectionStandardCode  string `gorm:"column:inspection_standard_code;primaryKey"`
-	InspectionParameterCode string `gorm:"column:inspection_parameter_code;primaryKey"`
-	CreatedAt               string `gorm:"column:created_at"`
-	UpdatedAt               string `gorm:"column:updated_at"`
+	InspectionStandardCode  string    `gorm:"column:inspection_standard_code;primaryKey"`
+	InspectionParameterCode string    `gorm:"column:inspection_parameter_code;primaryKey"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

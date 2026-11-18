@@ -8,16 +8,19 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionBrands maps public.inspection_brands.
 type InspectionBrands struct {
-	Code                 string  `gorm:"column:code;primaryKey"`
-	InspectionObjectCode *string `gorm:"column:inspection_object_code"`
-	Name                 string  `gorm:"column:name"`
-	Remark               *string `gorm:"column:remark"`
-	SortOrder            int32   `gorm:"column:sort_order"`
-	CreatedAt            string  `gorm:"column:created_at"`
-	UpdatedAt            string  `gorm:"column:updated_at"`
-	TenantId             string  `gorm:"column:tenant_id"`
+	Code                 string    `gorm:"column:code;primaryKey"`
+	InspectionObjectCode *string   `gorm:"column:inspection_object_code"`
+	Name                 string    `gorm:"column:name"`
+	Remark               *string   `gorm:"column:remark"`
+	SortOrder            int32     `gorm:"column:sort_order"`
+	CreatedAt            time.Time `gorm:"column:created_at"`
+	UpdatedAt            time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

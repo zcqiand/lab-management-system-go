@@ -8,19 +8,22 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionObjects maps public.inspection_objects.
 type InspectionObjects struct {
-	Code                       string `gorm:"column:code;primaryKey"`
-	InspectionSpecialtyCode    string `gorm:"column:inspection_specialty_code"`
-	SourceProjectNo            string `gorm:"column:source_project_no"`
-	SourceProjectName          string `gorm:"column:source_project_name"`
-	Name                       string `gorm:"column:name"`
-	IsOptionalForQualification bool   `gorm:"column:is_optional_for_qualification"`
-	IsOfficial                 bool   `gorm:"column:is_official"`
-	Enabled                    bool   `gorm:"column:enabled"`
-	SortOrder                  int32  `gorm:"column:sort_order"`
-	CreatedAt                  string `gorm:"column:created_at"`
-	UpdatedAt                  string `gorm:"column:updated_at"`
+	Code                       string    `gorm:"column:code;primaryKey"`
+	SourceProjectNo            string    `gorm:"column:source_project_no"`
+	SourceProjectName          string    `gorm:"column:source_project_name"`
+	Name                       string    `gorm:"column:name"`
+	IsOptionalForQualification bool      `gorm:"column:is_optional_for_qualification"`
+	IsOfficial                 bool      `gorm:"column:is_official"`
+	Enabled                    bool      `gorm:"column:enabled"`
+	SortOrder                  int32     `gorm:"column:sort_order"`
+	CreatedAt                  time.Time `gorm:"column:created_at"`
+	UpdatedAt                  time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

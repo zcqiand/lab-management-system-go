@@ -8,31 +8,33 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // Samples maps public.samples.
 type Samples struct {
-	Id                string  `gorm:"column:id;primaryKey"`
-	ReceiptId         string  `gorm:"column:receipt_id"`
-	SampleCode        string  `gorm:"column:sample_code"`
-	SampleName        *string `gorm:"column:sample_name"`
-	Model             *string `gorm:"column:model"`
-	Specification     *string `gorm:"column:specification"`
-	Grade             *string `gorm:"column:grade"`
-	Brand             *string `gorm:"column:brand"`
-	Manufacturer      *string `gorm:"column:manufacturer"`
-	StructuralPart    *string `gorm:"column:structural_part"`
-	RepresentQuantity *string `gorm:"column:represent_quantity"`
-	SampleQuantity    *string `gorm:"column:sample_quantity"`
-	BatchNumber       *string `gorm:"column:batch_number"`
-	SupplyUnit        *string `gorm:"column:supply_unit"`
-	ArrivalDate       *string `gorm:"column:arrival_date"`
-	SamplingDate      *string `gorm:"column:sampling_date"`
-	CuringCondition   *string `gorm:"column:curing_condition"`
-	Age               *string `gorm:"column:age"`
-	Ext               []byte  `gorm:"column:ext;type:jsonb"`
-	Remark            *string `gorm:"column:remark"`
-	CreatedAt         string  `gorm:"column:created_at"`
-	UpdatedAt         string  `gorm:"column:updated_at"`
-	TenantId          string  `gorm:"column:tenant_id"`
+	Id                string    `gorm:"column:id;primaryKey"`
+	ReceiptId         string    `gorm:"column:receipt_id"`
+	SampleCode        string    `gorm:"column:sample_code"`
+	SampleName        *string   `gorm:"column:sample_name"`
+	Model             *string   `gorm:"column:model"`
+	Specification     *string   `gorm:"column:specification"`
+	Grade             *string   `gorm:"column:grade"`
+	Brand             *string   `gorm:"column:brand"`
+	Manufacturer      *string   `gorm:"column:manufacturer"`
+	StructuralPart    *string   `gorm:"column:structural_part"`
+	RepresentQuantity *string   `gorm:"column:represent_quantity"`
+	SampleQuantity    *string   `gorm:"column:sample_quantity"`
+	BatchNumber       *string   `gorm:"column:batch_number"`
+	SupplyUnit        *string   `gorm:"column:supply_unit"`
+	ArrivalDate       *string   `gorm:"column:arrival_date"`
+	SamplingDate      *string   `gorm:"column:sampling_date"`
+	Ext               []byte    `gorm:"column:ext;type:jsonb"`
+	Remark            *string   `gorm:"column:remark"`
+	CreatedAt         time.Time `gorm:"column:created_at"`
+	UpdatedAt         time.Time `gorm:"column:updated_at"`
+	TenantId          string    `gorm:"column:tenant_id"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

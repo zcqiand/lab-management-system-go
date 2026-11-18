@@ -11,14 +11,18 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionReportNameStandards maps public.inspection_report_name_standards.
 type InspectionReportNameStandards struct {
-	ReportNameCode         string  `gorm:"column:report_name_code;primaryKey"`
-	InspectionStandardCode string  `gorm:"column:inspection_standard_code;primaryKey"`
-	Role                   string  `gorm:"column:role;primaryKey"`
-	Remark                 *string `gorm:"column:remark"`
-	CreatedAt              string  `gorm:"column:created_at"`
-	UpdatedAt              string  `gorm:"column:updated_at"`
+	ReportNameCode         string    `gorm:"column:report_name_code;primaryKey"`
+	InspectionStandardCode string    `gorm:"column:inspection_standard_code;primaryKey"`
+	Role                   string    `gorm:"column:role;primaryKey"`
+	Remark                 *string   `gorm:"column:remark"`
+	CreatedAt              time.Time `gorm:"column:created_at"`
+	UpdatedAt              time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

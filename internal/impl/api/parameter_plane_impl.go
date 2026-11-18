@@ -273,11 +273,10 @@ func (s *Server) trTenant(w http.ResponseWriter, r *http.Request) (string, bool)
 }
 
 func (s *Server) TechnicalRequirementsListTechnicalRequirements(w http.ResponseWriter, r *http.Request, p genapi.TechnicalRequirementsListTechnicalRequirementsParams) {
-	tenantID, ok := s.trTenant(w, r)
-	if !ok {
+	if _, ok := s.trTenant(w, r); !ok {
 		return
 	}
-	items, err := s.trSvc().ListTechReqs(tenantID, derefStr(p.InspectionObjectCode),
+	items, err := s.trSvc().ListTechReqs(derefStr(p.InspectionObjectCode),
 		derefStr(p.InspectionParameterCode), derefStr(p.JudgmentStandardCode),
 		enumStr(p.VerificationStatus))
 	if err != nil {
@@ -288,11 +287,10 @@ func (s *Server) TechnicalRequirementsListTechnicalRequirements(w http.ResponseW
 }
 
 func (s *Server) TechnicalRequirementsGetTechnicalRequirement(w http.ResponseWriter, r *http.Request, inspectionObjectCode string, inspectionParameterCode string, judgmentStandardCode string) {
-	tenantID, ok := s.trTenant(w, r)
-	if !ok {
+	if _, ok := s.trTenant(w, r); !ok {
 		return
 	}
-	dto, err := s.trSvc().GetTechReq(tenantID, inspectionObjectCode,
+	dto, err := s.trSvc().GetTechReq(inspectionObjectCode,
 		inspectionParameterCode, judgmentStandardCode)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -304,12 +302,10 @@ func (s *Server) TechnicalRequirementsGetTechnicalRequirement(w http.ResponseWri
 func (s *Server) TechnicalRequirementsCreateTechnicalRequirement(w http.ResponseWriter, r *http.Request) {
 	var body genapi.CreateTechnicalRequirementRequest
 	decodeBodyInto(r, &body)
-	tenantID, ok := s.trTenant(w, r)
-	if !ok {
+	if _, ok := s.trTenant(w, r); !ok {
 		return
 	}
 	in := service.CreateTechReqInput{
-		TenantID:                tenantID,
 		InspectionObjectCode:    body.InspectionObjectCode,
 		InspectionParameterCode: body.InspectionParameterCode,
 		JudgmentStandardCode:    body.JudgmentStandardCode,
@@ -353,8 +349,7 @@ func (s *Server) TechnicalRequirementsCreateTechnicalRequirement(w http.Response
 func (s *Server) TechnicalRequirementsUpdateTechnicalRequirement(w http.ResponseWriter, r *http.Request, inspectionObjectCode string, inspectionParameterCode string, judgmentStandardCode string) {
 	var body genapi.UpdateTechnicalRequirementRequest
 	decodeBodyInto(r, &body)
-	tenantID, ok := s.trTenant(w, r)
-	if !ok {
+	if _, ok := s.trTenant(w, r); !ok {
 		return
 	}
 	in := service.UpdateTechReqInput{
@@ -377,7 +372,7 @@ func (s *Server) TechnicalRequirementsUpdateTechnicalRequirement(w http.Response
 	if body.VerificationStatus != nil {
 		in.VerificationStatus = strPtrVal(string(*body.VerificationStatus))
 	}
-	dto, err := s.trSvc().UpdateTechReq(tenantID, inspectionObjectCode,
+	dto, err := s.trSvc().UpdateTechReq(inspectionObjectCode,
 		inspectionParameterCode, judgmentStandardCode, in)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -387,11 +382,10 @@ func (s *Server) TechnicalRequirementsUpdateTechnicalRequirement(w http.Response
 }
 
 func (s *Server) TechnicalRequirementsDeleteTechnicalRequirement(w http.ResponseWriter, r *http.Request, inspectionObjectCode string, inspectionParameterCode string, judgmentStandardCode string) {
-	tenantID, ok := s.trTenant(w, r)
-	if !ok {
+	if _, ok := s.trTenant(w, r); !ok {
 		return
 	}
-	if err := s.trSvc().DeleteTechReq(tenantID, inspectionObjectCode,
+	if err := s.trSvc().DeleteTechReq(inspectionObjectCode,
 		inspectionParameterCode, judgmentStandardCode); err != nil {
 		familyerrors.Write(w, err)
 		return

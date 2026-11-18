@@ -11,13 +11,17 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionSpecialtyObjects maps public.inspection_specialty_objects.
 type InspectionSpecialtyObjects struct {
-	InspectionSpecialtyCode string  `gorm:"column:inspection_specialty_code;primaryKey"`
-	InspectionObjectCode    string  `gorm:"column:inspection_object_code;primaryKey"`
-	Remark                  *string `gorm:"column:remark"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
+	InspectionSpecialtyCode string    `gorm:"column:inspection_specialty_code;primaryKey"`
+	InspectionObjectCode    string    `gorm:"column:inspection_object_code;primaryKey"`
+	Remark                  *string   `gorm:"column:remark"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

@@ -11,14 +11,18 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionObjectStandards maps public.inspection_object_standards.
 type InspectionObjectStandards struct {
-	InspectionObjectCode   string  `gorm:"column:inspection_object_code;primaryKey"`
-	InspectionStandardCode string  `gorm:"column:inspection_standard_code;primaryKey"`
-	Role                   string  `gorm:"column:role;primaryKey"`
-	Remark                 *string `gorm:"column:remark"`
-	CreatedAt              string  `gorm:"column:created_at"`
-	UpdatedAt              string  `gorm:"column:updated_at"`
+	InspectionObjectCode   string    `gorm:"column:inspection_object_code;primaryKey"`
+	InspectionStandardCode string    `gorm:"column:inspection_standard_code;primaryKey"`
+	Role                   string    `gorm:"column:role;primaryKey"`
+	Remark                 *string   `gorm:"column:remark"`
+	CreatedAt              time.Time `gorm:"column:created_at"`
+	UpdatedAt              time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

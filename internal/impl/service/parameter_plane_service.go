@@ -10,7 +10,8 @@ package service
 // - 参数界面：code/componentPath 必填；config jsonb DTO 端 null→{}；list 信封
 //   （handler）；update truthy/sortOrder=0 不写（ruby truthy 镜像）；
 //   link/unlink 幂等 204、list-links 短信封（handler）
-// - 技术要求：业务三键 + tenant 收口；create 同 PK merge；缺省 numeric/≥/manual/
+// - 技术要求：业务三键，平台级编目无租户列（2026-11-09 人裁 tech_req 归全局，
+//   nextjs R6-3 同语义——认证但不过滤）；create 同 PK merge；缺省 numeric/≥/manual/
 //   draft；list 裸数组 4 过滤；update nil-skip 全字段
 
 import (
@@ -404,7 +405,8 @@ func (s *ParamInterfaceService) ListParamInterfaceLinks(parameterCode, interface
 
 // ---- M06.F06 TechnicalRequirement ----
 
-// TechnicalRequirementService 技术要求面（tenant 收口）。
+// TechnicalRequirementService 技术要求面（平台级编目，无租户列——2026-11-09 人裁
+// tech_req 归全局，nextjs 同语义）。
 type TechnicalRequirementService struct {
 	DB *gorm.DB
 }
@@ -425,7 +427,6 @@ const techReqVariantOrder = ", brand asc, model asc, spec asc, grade asc, sieve 
 
 func dtoTechReq(row map[string]any) map[string]any {
 	return map[string]any{
-		"tenantId":                row["tenant_id"],
 		"inspectionObjectCode":    row["inspection_object_code"],
 		"inspectionParameterCode": row["inspection_parameter_code"],
 		"judgmentStandardCode":    row["judgment_standard_code"],
@@ -454,12 +455,12 @@ func dtoTechReq(row map[string]any) map[string]any {
 	}
 }
 
-// findTechReq tenant + 三键寻址（未知 → 404；三键=精确命中变体族 ” 行，V020）。
-func (s *TechnicalRequirementService) findTechReq(tenantID, objectCode, parameterCode, standardCode string) (map[string]any, error) {
+// findTechReq 三键寻址（未知 → 404；三键=精确命中变体族 ” 行，V020）。
+func (s *TechnicalRequirementService) findTechReq(objectCode, parameterCode, standardCode string) (map[string]any, error) {
 	var rows []map[string]any
 	err := s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
-			tenantID, objectCode, parameterCode, standardCode).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
+			objectCode, parameterCode, standardCode).
 		Find(&rows)
 	if err.Error != nil {
 		return nil, err.Error
@@ -470,9 +471,9 @@ func (s *TechnicalRequirementService) findTechReq(tenantID, objectCode, paramete
 	return rows[0], nil
 }
 
-// ListTechReqs 4 过滤 + tenant 收口（裸数组，排序 sort_order, object, parameter, standard）。
-func (s *TechnicalRequirementService) ListTechReqs(tenantID, objectCode, parameterCode, standardCode, status string) ([]map[string]any, error) {
-	q := s.DB.Table(techReqTable).Where("tenant_id = ?", tenantID)
+// ListTechReqs 4 过滤（裸数组，排序 sort_order, object, parameter, standard）。
+func (s *TechnicalRequirementService) ListTechReqs(objectCode, parameterCode, standardCode, status string) ([]map[string]any, error) {
+	q := s.DB.Table(techReqTable)
 	if strings.TrimSpace(objectCode) != "" {
 		q = q.Where("inspection_object_code = ?", objectCode)
 	}
@@ -498,17 +499,16 @@ func (s *TechnicalRequirementService) ListTechReqs(tenantID, objectCode, paramet
 }
 
 // GetTechReq 详情。
-func (s *TechnicalRequirementService) GetTechReq(tenantID, objectCode, parameterCode, standardCode string) (map[string]any, error) {
-	row, err := s.findTechReq(tenantID, objectCode, parameterCode, standardCode)
+func (s *TechnicalRequirementService) GetTechReq(objectCode, parameterCode, standardCode string) (map[string]any, error) {
+	row, err := s.findTechReq(objectCode, parameterCode, standardCode)
 	if err != nil {
 		return nil, err
 	}
 	return dtoTechReq(row), nil
 }
 
-// CreateTechReqInput create 载荷（tenant 由 token claim 注入）。
+// CreateTechReqInput create 载荷。
 type CreateTechReqInput struct {
-	TenantID                                                string
 	InspectionObjectCode, InspectionParameterCode           string
 	JudgmentStandardCode                                    string
 	Conditions, TargetValue, Expression, Unit               *string
@@ -532,7 +532,6 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 	verificationStatus := enumDefault(in.VerificationStatus, "draft")
 	now := NowISO()
 	row := map[string]any{
-		"tenant_id":                 in.TenantID,
 		"inspection_object_code":    in.InspectionObjectCode,
 		"inspection_parameter_code": in.InspectionParameterCode,
 		"judgment_standard_code":    in.JudgmentStandardCode,
@@ -558,12 +557,12 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 		"sort_order":                derefOr(in.SortOrder, 0),
 		"created_at":                now, "updated_at": now,
 	}
-	if _, err := s.findTechReq(in.TenantID, in.InspectionObjectCode,
+	if _, err := s.findTechReq(in.InspectionObjectCode,
 		in.InspectionParameterCode, in.JudgmentStandardCode); err == nil {
-		// 同 PK merge（tenant 收口内；三键=精确命中变体族 '' 行，V020）
+		// 同 PK merge（三键=精确命中变体族 '' 行，V020）
 		if err := s.DB.Table(techReqTable).
-			Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
-				in.TenantID, in.InspectionObjectCode, in.InspectionParameterCode, in.JudgmentStandardCode).
+			Where("inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
+				in.InspectionObjectCode, in.InspectionParameterCode, in.JudgmentStandardCode).
 			Updates(row).Error; err != nil {
 			return nil, err
 		}
@@ -574,9 +573,9 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 }
 
 // UpdateTechReq PATCH（nil 字段跳过全列；updated_at 恒刷新）。
-func (s *TechnicalRequirementService) UpdateTechReq(tenantID, objectCode, parameterCode, standardCode string,
+func (s *TechnicalRequirementService) UpdateTechReq(objectCode, parameterCode, standardCode string,
 	in UpdateTechReqInput) (map[string]any, error) {
-	if _, err := s.findTechReq(tenantID, objectCode, parameterCode, standardCode); err != nil {
+	if _, err := s.findTechReq(objectCode, parameterCode, standardCode); err != nil {
 		return nil, err
 	}
 	updates := map[string]any{"updated_at": NowISO()}
@@ -612,12 +611,12 @@ func (s *TechnicalRequirementService) UpdateTechReq(tenantID, objectCode, parame
 		updates["sort_order"] = *in.SortOrder
 	}
 	if err := s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
-			tenantID, objectCode, parameterCode, standardCode).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
+			objectCode, parameterCode, standardCode).
 		Updates(updates).Error; err != nil {
 		return nil, err
 	}
-	return s.GetTechReq(tenantID, objectCode, parameterCode, standardCode)
+	return s.GetTechReq(objectCode, parameterCode, standardCode)
 }
 
 // UpdateTechReqInput update 载荷（全可空，nil 跳过）。
@@ -631,13 +630,13 @@ type UpdateTechReqInput struct {
 }
 
 // DeleteTechReq 删除（未知 → 404；三键=精确命中变体族 ” 行，V020）。
-func (s *TechnicalRequirementService) DeleteTechReq(tenantID, objectCode, parameterCode, standardCode string) error {
-	if _, err := s.findTechReq(tenantID, objectCode, parameterCode, standardCode); err != nil {
+func (s *TechnicalRequirementService) DeleteTechReq(objectCode, parameterCode, standardCode string) error {
+	if _, err := s.findTechReq(objectCode, parameterCode, standardCode); err != nil {
 		return err
 	}
 	return s.DB.Table(techReqTable).
-		Where("tenant_id = ? AND inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
-			tenantID, objectCode, parameterCode, standardCode).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ? AND judgment_standard_code = ?"+techReqVariantWhere,
+			objectCode, parameterCode, standardCode).
 		Delete(nil).Error
 }
 

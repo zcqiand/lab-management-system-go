@@ -11,13 +11,17 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionReportNameParameters maps public.inspection_report_name_parameters.
 type InspectionReportNameParameters struct {
-	ReportNameCode          string  `gorm:"column:report_name_code;primaryKey"`
-	InspectionParameterCode string  `gorm:"column:inspection_parameter_code;primaryKey"`
-	Remark                  *string `gorm:"column:remark"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
+	ReportNameCode          string    `gorm:"column:report_name_code;primaryKey"`
+	InspectionParameterCode string    `gorm:"column:inspection_parameter_code;primaryKey"`
+	Remark                  *string   `gorm:"column:remark"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

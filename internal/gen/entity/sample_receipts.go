@@ -45,6 +45,7 @@ type SampleReceipts struct {
 	JudgmentBasis          *[]byte    `gorm:"column:judgment_basis;type:jsonb"`
 	TestingBasis           *[]byte    `gorm:"column:testing_basis;type:jsonb"`
 	TestParameters         *[]byte    `gorm:"column:test_parameters;type:jsonb"`
+	Ext                    []byte     `gorm:"column:ext;type:jsonb"`
 	FlowStatus             string     `gorm:"column:flow_status"`
 	FlowHistory            []byte     `gorm:"column:flow_history;type:jsonb"`
 	LastSubmittedBy        *string    `gorm:"column:last_submitted_by"`
@@ -56,10 +57,10 @@ type SampleReceipts struct {
 	Conclusion             *string    `gorm:"column:conclusion"`
 	Result                 *string    `gorm:"column:result"`
 	IssuedAt               *time.Time `gorm:"column:issued_at"`
-	CreatedAt              string     `gorm:"column:created_at"`
-	UpdatedAt              string     `gorm:"column:updated_at"`
+	CreatedAt              time.Time  `gorm:"column:created_at"`
+	UpdatedAt              time.Time  `gorm:"column:updated_at"`
 	TenantId               string     `gorm:"column:tenant_id"`
-	Ext                    []byte     `gorm:"column:ext;type:jsonb"`
+	RetestMode             string     `gorm:"column:retest_mode"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

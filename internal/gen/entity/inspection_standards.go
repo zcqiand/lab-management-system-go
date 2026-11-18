@@ -8,17 +8,21 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionStandards maps public.inspection_standards.
 type InspectionStandards struct {
-	Code             string  `gorm:"column:code;primaryKey"`
-	Name             string  `gorm:"column:name"`
-	Version          *string `gorm:"column:version"`
-	Status           string  `gorm:"column:status"`
-	SourceDocumentId *string `gorm:"column:source_document_id"`
-	SourceHash       *string `gorm:"column:source_hash"`
-	SortOrder        int32   `gorm:"column:sort_order"`
-	CreatedAt        string  `gorm:"column:created_at"`
-	UpdatedAt        string  `gorm:"column:updated_at"`
+	Code             string    `gorm:"column:code;primaryKey"`
+	Name             string    `gorm:"column:name"`
+	Version          *string   `gorm:"column:version"`
+	Status           string    `gorm:"column:status"`
+	SourceDocumentId *string   `gorm:"column:source_document_id"`
+	SourceHash       *string   `gorm:"column:source_hash"`
+	SortOrder        int32     `gorm:"column:sort_order"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+	UpdatedAt        time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

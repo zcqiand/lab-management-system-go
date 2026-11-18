@@ -8,16 +8,20 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionSpecialties maps public.inspection_specialties.
 type InspectionSpecialties struct {
-	Code       string `gorm:"column:code;primaryKey"`
-	OfficialNo string `gorm:"column:official_no"`
-	Name       string `gorm:"column:name"`
-	IsOfficial bool   `gorm:"column:is_official"`
-	Enabled    bool   `gorm:"column:enabled"`
-	SortOrder  int32  `gorm:"column:sort_order"`
-	CreatedAt  string `gorm:"column:created_at"`
-	UpdatedAt  string `gorm:"column:updated_at"`
+	Code       string    `gorm:"column:code;primaryKey"`
+	OfficialNo string    `gorm:"column:official_no"`
+	Name       string    `gorm:"column:name"`
+	IsOfficial bool      `gorm:"column:is_official"`
+	Enabled    bool      `gorm:"column:enabled"`
+	SortOrder  int32     `gorm:"column:sort_order"`
+	CreatedAt  time.Time `gorm:"column:created_at"`
+	UpdatedAt  time.Time `gorm:"column:updated_at"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

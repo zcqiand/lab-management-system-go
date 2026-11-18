@@ -68,6 +68,9 @@ function mapGoType(dataType, udtName, nullable) {
       return wrap("int16", null);
     case "bigint":
       return wrap("int64", null);
+    case "numeric":
+      // numeric(p,s) → float64（tech_req min/max_value numeric(12,4)，2026-11-18 账 11 收链实跑首次覆盖）
+      return wrap("float64", null);
     case "boolean":
       return wrap("bool", null);
     case "jsonb":

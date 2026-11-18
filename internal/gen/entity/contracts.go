@@ -8,29 +8,33 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // Contracts maps public.contracts.
 type Contracts struct {
-	Id                      string  `gorm:"column:id;primaryKey"`
-	ContractCode            string  `gorm:"column:contract_code"`
-	ClientUnit              string  `gorm:"column:client_unit"`
-	ProjectName             string  `gorm:"column:project_name"`
-	ProjectLocation         *string `gorm:"column:project_location"`
-	ConstructionUnit        string  `gorm:"column:construction_unit"`
-	InspectionSpecialtyCode *string `gorm:"column:inspection_specialty_code"`
-	BuildingUnit            *string `gorm:"column:building_unit"`
-	SupervisorUnit          *string `gorm:"column:supervisor_unit"`
-	InspectionPerson        *string `gorm:"column:inspection_person"`
-	InspectionPhone         *string `gorm:"column:inspection_phone"`
-	WitnessUnit             string  `gorm:"column:witness_unit"`
-	Witness                 string  `gorm:"column:witness"`
-	WitnessPhone            *string `gorm:"column:witness_phone"`
-	ContactPerson           *string `gorm:"column:contact_person"`
-	ContactPhone            *string `gorm:"column:contact_phone"`
-	EntrustedDate           *string `gorm:"column:entrusted_date"`
-	Status                  string  `gorm:"column:status"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
-	TenantId                string  `gorm:"column:tenant_id"`
+	Id                      string    `gorm:"column:id;primaryKey"`
+	ContractCode            string    `gorm:"column:contract_code"`
+	ClientUnit              string    `gorm:"column:client_unit"`
+	ProjectName             string    `gorm:"column:project_name"`
+	ProjectLocation         *string   `gorm:"column:project_location"`
+	ConstructionUnit        string    `gorm:"column:construction_unit"`
+	InspectionSpecialtyCode *string   `gorm:"column:inspection_specialty_code"`
+	BuildingUnit            *string   `gorm:"column:building_unit"`
+	SupervisorUnit          *string   `gorm:"column:supervisor_unit"`
+	InspectionPerson        *string   `gorm:"column:inspection_person"`
+	InspectionPhone         *string   `gorm:"column:inspection_phone"`
+	WitnessUnit             string    `gorm:"column:witness_unit"`
+	Witness                 string    `gorm:"column:witness"`
+	WitnessPhone            *string   `gorm:"column:witness_phone"`
+	ContactPerson           *string   `gorm:"column:contact_person"`
+	ContactPhone            *string   `gorm:"column:contact_phone"`
+	EntrustedDate           *string   `gorm:"column:entrusted_date"`
+	Status                  string    `gorm:"column:status"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
+	TenantId                string    `gorm:"column:tenant_id"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。

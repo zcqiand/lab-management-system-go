@@ -11,14 +11,18 @@
 
 package entity
 
+import (
+	"time"
+)
+
 // InspectionParamInterfaceLinks maps public.inspection_param_interface_links.
 type InspectionParamInterfaceLinks struct {
-	InspectionParameterCode string  `gorm:"column:inspection_parameter_code;primaryKey"`
-	ParamInterfaceCode      string  `gorm:"column:param_interface_code;primaryKey"`
-	ReportNameCode          *string `gorm:"column:report_name_code"`
-	Config                  *[]byte `gorm:"column:config;type:jsonb"`
-	CreatedAt               string  `gorm:"column:created_at"`
-	UpdatedAt               string  `gorm:"column:updated_at"`
+	InspectionParameterCode string    `gorm:"column:inspection_parameter_code;primaryKey"`
+	ParamInterfaceCode      string    `gorm:"column:param_interface_code;primaryKey"`
+	ReportNameCode          *string   `gorm:"column:report_name_code"`
+	CreatedAt               time.Time `gorm:"column:created_at"`
+	UpdatedAt               time.Time `gorm:"column:updated_at"`
+	InspectionStandardCode  *string   `gorm:"column:inspection_standard_code"`
 }
 
 // TableName GORM 表名（默认蛇形复数会错，显式钉死）。
