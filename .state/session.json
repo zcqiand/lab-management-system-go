@@ -1,23 +1,14 @@
 {
-  "current_task": "REQ-2026-004 全闭环 + Swagger 文档面：v0.2.1-20261027 已上线（/api-docs 302→UI→64 paths 实证）",
+  "current_task": "账 11 批T tech_req 全链摘租户（2026-11-09 人裁全局化，nextjs R6-3 同形）已六仓收官",
   "done": [
-    "GA 翻牌 7 条 I 级已上线（aaa5fcf，人工验收 2026-10-27）",
-    "CI 修复批全绿（PG service+schema bootstrap+go.sum+冒烟 env+TTL 测试 bug，b0e265d）",
-    "GitHub secrets 七键已配（值真源=VPS rails env-file）；存量 go.env 删除后脚本自举 15 键",
-    "tag v0.2.0-20261027 deploy 全绿；prod /health 200 + /api/receipts 401 + /api/inspection/links 401 实证",
-    "Swagger 文档面 /api-docs（5913459）：mountDocsFace go:embed + genopenapi step 3.5 + CI 302 守卫；gate 全绿"
+    "tech_req 摘租户收官（账 11 批T，39b3dc8）"
   ],
-  "next": "go 双仓主线全闭环（含 Swagger）。可选后续：家族 mirror 漂移 sync 批 / PKCE 家族裁定 / lab CT live 定期复跑；无阻塞项",
+  "next": "无；等挂账 49/50/51 人裁",
   "open_questions": [
-    "swift L2 home-mac 构建机离线（Mac 睡眠/关机）——gate --all 不绿唯二来源，Mac 醒来后 ssh home-mac 探活再跑 --all 即清"
+    "挂账 49 DTO tenantId 契约面/50 Fork A dup 语义/51 Fork B 三键作用域——三项待人裁"
   ],
   "dont": [
-    "task-start/task-done 外壳本机间歇挂起（WindowsApps python 别名+cygwin fork）——手工等价收账已裁定，别再试外壳",
-    "gorm native SQL 命名参数用 @name 不是 :name（: 报 SQLSTATE 42601）",
-    "lab_test 绝对计数断言必假红（存量 57 concrete/30 approval）——用相对断言",
-    "shared 仓任何 commit 都会 STALE 消费仓 marker——动了 shared 就重跑各消费仓 gen-shared 刷 last-gen-shared.json",
-    "裸跑 react/vue vitest 需显式 export DATABASE_URL=…lab_test（禁 .env.local 回落，ADR-0019）",
-    "vitest 在 --all 重负载下超时假红（lab-react 本次实证）——先隔离复跑再定性",
-    "跨仓 sed 整文件拷 app.go 会盖掉仓特有装配（lab Assemble 带 authSvc，saas 不带）——先 diff HEAD 再只叠 delta"
+    "禁顺手刷新 gen-shared marker（挂账 52，生成面重浇须另批）",
+    "禁断言 Fork A/B 语义（待人裁）"
   ]
 }
