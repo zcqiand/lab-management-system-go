@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+- fix(deploy): deploy 脚本 CORS 补 lab-angular origin（2026-12-07 lab-angular prod 上线 CORS
+  勘误批镜像，rails 392077b / springboot 8fb205e 同批）——三处：bootstrap printf 缺省值 +
+  append_if_missing 缺省值 + **安装 origin 级 reconcile loop**（rails 正典形状：存量 go.env
+  缺哪个 origin 补哪个，不整值覆盖，运维手工 origin 保留）。本仓 prod CORS 真源=本脚本
+  （.env.production 不入库，rails .env.production 入库姿态不同），故本批仅动脚本一处文件。
+  dev 表（.env.example/.env.test）不涉：家族 dev 表四后端一致不含 angular dev origin。
+  兄弟仓同步清单：lab-laravel / lab-fastapi 同款待落（switcher 同步总账债②③）。
+
 - fix(tech-req): tech_req PK 扩维收链（账 11，V020 shared 0010_red_surge 镜像）——本仓技术要求写面
   是 raw Table() SQL（生成 entity 无人消费）。四处镜像：① `CreateTechReq` 五变体 `derefStrVal`
   nil 归一 ''（'' 哨兵=不限维度，写 NULL 即 23502 → 500）；② find/merge/Update/Delete 四处三键
