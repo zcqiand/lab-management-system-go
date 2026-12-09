@@ -3,7 +3,8 @@ package api
 // catalog_feature_test.go — 目录谱系 CRUD Feature 测试（REQ-2026-004 Task 6）。
 //
 // 镜像 rails Catalog::CatalogService 语义：4 表同构（brand/model/spec/grade），
-// tenant 隔离（unique (tenant_id, code)），list 全量+Page 信封（page 缺省 1、
+// 平台级全局共享（2026-11-09 六裁定摘 tenant_id 列——库无租户列，认证但不过滤，
+// DTO tenantId 恒 null → normalize 摘键），list 全量+Page 信封（page 缺省 1、
 // pageSize 缺省=items.size，不切页），keyword 大小写不敏感 LIKE code/name，
 // 排序 sort_order, code；更新 nil 字段跳过；寻址 404。
 //
@@ -52,18 +53,25 @@ func catalogSeed(t *testing.T, db *gorm.DB, table, code, objectCode, name string
 		t.Fatalf("seed specialty: %v", err)
 	}
 	if err := db.Table("inspection_objects").Clauses(clause.OnConflict{DoNothing: true}).Create(map[string]any{
-		"code": objectCode, "inspection_specialty_code": "sp-t6",
+		"code":              objectCode,
 		"source_project_no": "T6-001", "source_project_name": "T6 项目", "name": "T6 对象",
 		"is_optional_for_qualification": false, "is_official": true, "enabled": true,
 		"sort_order": 1, "created_at": now, "updated_at": now,
 	}).Error; err != nil {
 		t.Fatalf("seed object: %v", err)
 	}
+	// 对象↔专项走 inspection_specialty_objects 链表（对象表无专项列——
+	// 2026-11-09 人裁 #5 直挂列已删；镜像 rails lab_support link_specialty_object!）
+	if err := db.Table("inspection_specialty_objects").Clauses(clause.OnConflict{DoNothing: true}).Create(map[string]any{
+		"inspection_specialty_code": "sp-t6", "inspection_object_code": objectCode,
+		"created_at": now, "updated_at": now,
+	}).Error; err != nil {
+		t.Fatalf("seed specialty-object link: %v", err)
+	}
 	err := db.Table(table).Create(map[string]any{
 		"code": code, "inspection_object_code": objectCode, "name": name,
 		"remark": nil, "sort_order": sortOrder,
 		"created_at": now, "updated_at": now,
-		"tenant_id": "TENANT-001",
 	}).Error
 	if err != nil {
 		t.Fatalf("seed %s/%s: %v", table, code, err)
@@ -120,8 +128,12 @@ func TestCatalogBrandCycle(t *testing.T) {
 		t.Fatalf("create 期望 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
 	created := jsonBody(t, rec)
-	if created["code"] != "br-new-"+suffix || created["tenantId"] != "TENANT-001" || created["sortOrder"].(float64) != 5 {
+	// 六裁定：tenantId 恒 null → normalize 摘键（家族渲染契约：nil 键不出 JSON）
+	if created["code"] != "br-new-"+suffix || created["sortOrder"].(float64) != 5 {
 		t.Fatalf("create DTO 不符: %v", created)
+	}
+	if _, has := created["tenantId"]; has {
+		t.Fatalf("create DTO 不应携带 tenantId（normalize 摘键）: %v", created)
 	}
 	if created["createdAt"] == "" || created["updatedAt"] == "" {
 		t.Fatalf("时间戳缺: %v", created)
@@ -220,9 +232,10 @@ func catalogKindCycle(t *testing.T, endpoint, table, prefix string) {
 	}
 }
 
-// TestCatalogTenantIsolation tenant 隔离：TENANT-001 的行对 TENANT-002 不可见/不可寻址。
+// TestCatalogGlobalSharing 平台级全局共享（2026-11-09 六裁定，镜像 rails
+// m06_f06_list_filters_and_global_sharing）：TENANT-001 造的行对 TENANT-002 可见可寻址。
 // fn: M04.F09.I01
-func TestCatalogTenantIsolation(t *testing.T) {
+func TestCatalogGlobalSharing(t *testing.T) {
 	s := catalogServer(t)
 	hdr1 := map[string]string{"Authorization": "Bearer " + catalogToken(t, "TENANT-001")}
 	hdr2 := map[string]string{"Authorization": "Bearer " + catalogToken(t, "TENANT-002")}
@@ -230,15 +243,15 @@ func TestCatalogTenantIsolation(t *testing.T) {
 
 	catalogSeed(t, s.DB, "inspection_brands", "br-iso-"+suffix, "obj-1", "隔离品牌", 1)
 
-	// TENANT-002 list 看不到
+	// TENANT-002 list 同样可见（平台级全局共享，认证但不过滤）
 	rec := doReq(t, s, "GET", "/api/catalog/brands?keyword=br-iso-"+suffix, "", hdr2)
-	if got := len(jsonBody(t, rec)["items"].([]any)); got != 0 {
-		t.Fatalf("跨租户 list 应不可见，得 %d", got)
+	if got := len(jsonBody(t, rec)["items"].([]any)); got != 1 {
+		t.Fatalf("跨租户 list 应全局可见，得 %d", got)
 	}
-	// TENANT-002 寻址 404（update/delete）
+	// TENANT-002 可寻址（update 成功）
 	rec = doJSON(t, s, "PUT", "/api/catalog/brands/br-iso-"+suffix, map[string]any{"name": "x"}, hdr2)
-	if rec.Code != 404 {
-		t.Fatalf("跨租户 update 应 404，得 %d", rec.Code)
+	if rec.Code != 200 {
+		t.Fatalf("跨租户 update 应全局可达 200，得 %d", rec.Code)
 	}
 	// TENANT-001 正常可见
 	rec = doReq(t, s, "GET", "/api/catalog/brands?keyword=br-iso-"+suffix, "", hdr1)

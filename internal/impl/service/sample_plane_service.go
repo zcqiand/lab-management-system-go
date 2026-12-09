@@ -67,7 +67,7 @@ func dtoSample(row map[string]any) map[string]any {
 		"representQuantity": row["represent_quantity"], "sampleQuantity": row["sample_quantity"],
 		"batchNumber": row["batch_number"], "supplyUnit": row["supply_unit"],
 		"arrivalDate": row["arrival_date"], "samplingDate": row["sampling_date"],
-		"curingCondition": row["curing_condition"], "age": row["age"],
+		// curing_condition/age 已随 shared migration 0008 退役（列已删，DTO 不携带）
 		"ext": ext, "remark": row["remark"], "tenantId": row["tenant_id"],
 		"createdAt": row["created_at"], "updatedAt": row["updated_at"],
 	}
@@ -127,7 +127,6 @@ type CreateSampleInput struct {
 	SampleQuantity, BatchNumber     *string
 	SupplyUnit                      *string
 	ArrivalDate, SamplingDate       *string
-	CuringCondition, Age            *string
 	Ext                             *map[string]string
 	Remark                          *string
 }
@@ -163,8 +162,9 @@ func (s *SampleService) CreateSample(in CreateSampleInput) (map[string]any, erro
 		"structural_part": in.StructuralPart, "represent_quantity": in.RepresentQuantity,
 		"sample_quantity": in.SampleQuantity, "batch_number": in.BatchNumber,
 		"supply_unit": in.SupplyUnit, "arrival_date": in.ArrivalDate,
-		"sampling_date": in.SamplingDate, "curing_condition": in.CuringCondition,
-		"age": in.Age, "ext": ext, "remark": in.Remark,
+		"sampling_date": in.SamplingDate,
+		// curing_condition/age 已随 0008 摘除不再写入
+		"ext": ext, "remark": in.Remark,
 		"tenant_id": in.TenantID, "created_at": now, "updated_at": now,
 	}
 	if err := s.DB.Table(samplesTable).Create(row).Error; err != nil {
@@ -174,11 +174,11 @@ func (s *SampleService) CreateSample(in CreateSampleInput) (map[string]any, erro
 }
 
 // UpdateSample PATCH（strict 指针语义——rails .compact 非 nil 即写；
-// receiptId 不可变；ext 非 nil 即写）。
+// receiptId 不可变；ext 非 nil 即写；curingCondition/age 已随 0008 摘除不可写）。
 func (s *SampleService) UpdateSample(tenantID, id string,
 	sampleName, model, specification, grade, brand, manufacturer,
 	structuralPart, representQuantity, sampleQuantity, batchNumber,
-	supplyUnit, arrivalDate, samplingDate, curingCondition, age *string,
+	supplyUnit, arrivalDate, samplingDate *string,
 	ext *map[string]string, remark *string) (map[string]any, error) {
 	if _, err := s.findSample(tenantID, id); err != nil {
 		return nil, err
@@ -190,8 +190,7 @@ func (s *SampleService) UpdateSample(tenantID, id string,
 		"structural_part": structuralPart, "represent_quantity": representQuantity,
 		"sample_quantity": sampleQuantity, "batch_number": batchNumber,
 		"supply_unit": supplyUnit, "arrival_date": arrivalDate,
-		"sampling_date": samplingDate, "curing_condition": curingCondition,
-		"age": age, "remark": remark,
+		"sampling_date": samplingDate, "remark": remark,
 	} {
 		if v != nil {
 			updates[col] = *v
@@ -254,13 +253,15 @@ func NewTestRecordService(db *gorm.DB) *TestRecordService {
 
 const testRecordsTable = "test_records"
 
-// dtoTestRecord camel 映射。
+// dtoTestRecord camel 映射（requirementCode 已随 0002 退役；ext 契约响应必带，
+// null → {}——ADR-0056 同裁定）。
 func dtoTestRecord(row map[string]any) map[string]any {
 	return map[string]any{
 		"id": row["id"], "tenantId": row["tenant_id"], "sampleId": row["sample_id"],
 		"parameterCode": row["parameter_code"], "standardCode": row["standard_code"],
-		"requirementCode": row["requirement_code"], "requirement": row["requirement"],
-		"result": row["result"], "verdict": row["verdict"],
+		"requirement": row["requirement"],
+		"result":      row["result"], "verdict": row["verdict"],
+		"ext":       jsonbMap(row["ext"]),
 		"createdAt": row["created_at"], "updatedAt": row["updated_at"],
 	}
 }
@@ -307,12 +308,14 @@ func (s *TestRecordService) GetTestRecord(tenantID, id string) (map[string]any, 
 // CreateTestRecordInput create 载荷。
 type CreateTestRecordInput struct {
 	TenantID, SampleID, ParameterCode string
-	StandardCode, RequirementCode     *string
+	StandardCode                      *string
 	Requirement, Result               string
 	Verdict                           *string
+	Ext                               *map[string]any
 }
 
-// CreateTestRecord 新建（sampleId/parameterCode/requirement/result 必填 400）。
+// CreateTestRecord 新建（sampleId/parameterCode/requirement/result 必填 400；
+// requirementCode 已随 0002 退役；ext 缺省 {}——ADR-0056）。
 func (s *TestRecordService) CreateTestRecord(in CreateTestRecordInput) (map[string]any, error) {
 	if in.SampleID == "" || in.ParameterCode == "" || in.Requirement == "" || in.Result == "" {
 		return nil, familyerrors.ErrBadRequest(
@@ -323,11 +326,19 @@ func (s *TestRecordService) CreateTestRecord(in CreateTestRecordInput) (map[stri
 		return nil, err
 	}
 	now := NowISO()
+	ext := "{}"
+	if in.Ext != nil {
+		b, mErr := json.Marshal(*in.Ext)
+		if mErr != nil {
+			return nil, mErr
+		}
+		ext = string(b)
+	}
 	row := map[string]any{
 		"id": id, "tenant_id": in.TenantID, "sample_id": in.SampleID,
 		"parameter_code": in.ParameterCode, "standard_code": in.StandardCode,
-		"requirement_code": in.RequirementCode, "requirement": in.Requirement,
-		"result": in.Result, "verdict": in.Verdict,
+		"requirement": in.Requirement,
+		"result":      in.Result, "verdict": in.Verdict, "ext": ext,
 		"created_at": now, "updated_at": now,
 	}
 	if err := s.DB.Table(testRecordsTable).Create(row).Error; err != nil {
@@ -336,22 +347,30 @@ func (s *TestRecordService) CreateTestRecord(in CreateTestRecordInput) (map[stri
 	return dtoTestRecord(row), nil
 }
 
-// UpdateTestRecord PATCH（strict 指针语义——rails .compact；含 verdict）。
+// UpdateTestRecord PATCH（strict 指针语义——rails .compact；含 verdict；
+// requirementCode 已随 0002 退役；ext 非 nil 即写）。
 func (s *TestRecordService) UpdateTestRecord(tenantID, id string,
-	parameterCode, standardCode, requirementCode, requirement,
-	result, verdict *string) (map[string]any, error) {
+	parameterCode, standardCode, requirement,
+	result, verdict *string, ext *map[string]any) (map[string]any, error) {
 	if _, err := s.findRecord(tenantID, id); err != nil {
 		return nil, err
 	}
 	updates := map[string]any{"updated_at": NowISO()}
 	for col, v := range map[string]*string{
 		"parameter_code": parameterCode, "standard_code": standardCode,
-		"requirement_code": requirementCode, "requirement": requirement,
-		"result": result, "verdict": verdict,
+		"requirement": requirement,
+		"result":      result, "verdict": verdict,
 	} {
 		if v != nil {
 			updates[col] = *v
 		}
+	}
+	if ext != nil {
+		b, err := json.Marshal(*ext)
+		if err != nil {
+			return nil, err
+		}
+		updates["ext"] = string(b)
 	}
 	if err := s.DB.Table(testRecordsTable).
 		Where("tenant_id = ? AND id = ?", tenantID, id).Updates(updates).Error; err != nil {

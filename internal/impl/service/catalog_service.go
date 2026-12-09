@@ -3,10 +3,11 @@ package service
 // catalog_service.go — 目录谱系码表服务（镜像 rails Catalog::CatalogService，
 // lab-springboot CatalogService 1:1，REQ-2026-004 Task 6）。
 //
-// 4 表同构（brand/model/spec/grade）：tenant 隔离（unique (tenant_id, code)，
-// code 是全局 PK 列但按 tenant 过滤后寻址）；list 按 inspectionObjectCode +
-// keyword（code/name 大小写不敏感 LIKE）过滤，排序 sort_order, code；
-// 更新 nil 字段跳过（部分更新），updated_at 恒刷新。
+// 4 表同构（brand/model/spec/grade）：平台级全局共享——2026-11-09 shared 六裁定
+// 摘 tenant_id 列（契约 required tenantId 六裁定摘列后恒 null，渲染层 nil 键
+// 丢弃即不出现在 JSON）；list 按 inspectionObjectCode + keyword（code/name
+// 大小写不敏感 LIKE）过滤，排序 sort_order, code；更新 nil 字段跳过（部分更新），
+// updated_at 恒刷新。
 //
 // 实现注：4 表列集全同，单实现走 Table(name) 动态表（rails KINDS meta 的等价物），
 // DTO 蛇形 map，camelCase 由渲染层处理。
@@ -43,12 +44,12 @@ type CatalogService struct {
 func NewCatalogService(db *gorm.DB) *CatalogService { return &CatalogService{DB: db} }
 
 // List 全量列表（不切页，信封在 handler）：objectCode/keyword 可空。
-func (s *CatalogService) List(kind, tenantID, objectCode, keyword string) ([]map[string]any, error) {
+func (s *CatalogService) List(kind, objectCode, keyword string) ([]map[string]any, error) {
 	table, err := catalogTable(kind)
 	if err != nil {
 		return nil, err
 	}
-	q := s.DB.Table(table).Where("tenant_id = ?", tenantID)
+	q := s.DB.Table(table)
 	if objectCode != "" {
 		q = q.Where("inspection_object_code = ?", objectCode)
 	}
@@ -64,7 +65,7 @@ func (s *CatalogService) List(kind, tenantID, objectCode, keyword string) ([]map
 }
 
 // Create 新建（code+name 必填 → 400；唯一冲突 → 500 上抛）。
-func (s *CatalogService) Create(kind, tenantID, code, name string, objectCode, remark *string, sortOrder *int32) (map[string]any, error) {
+func (s *CatalogService) Create(kind, code, name string, objectCode, remark *string, sortOrder *int32) (map[string]any, error) {
 	table, err := catalogTable(kind)
 	if err != nil {
 		return nil, err
@@ -74,7 +75,7 @@ func (s *CatalogService) Create(kind, tenantID, code, name string, objectCode, r
 	}
 	now := NowISO()
 	entry := map[string]any{
-		"code": code, "name": name, "tenant_id": tenantID,
+		"code": code, "name": name,
 		"created_at": now, "updated_at": now,
 		"inspection_object_code": objectCode, "remark": remark,
 		"sort_order": derefOr(sortOrder, 0),
@@ -82,16 +83,16 @@ func (s *CatalogService) Create(kind, tenantID, code, name string, objectCode, r
 	if err := s.DB.Table(table).Create(entry).Error; err != nil {
 		return nil, err
 	}
-	return s.find(table, tenantID, code)
+	return s.find(table, code)
 }
 
 // Update 部分更新（nil 字段跳过，updated_at 恒刷新；未知 → 404）。
-func (s *CatalogService) Update(kind, tenantID, code string, objectCode, name, remark *string, sortOrder *int32) (map[string]any, error) {
+func (s *CatalogService) Update(kind, code string, objectCode, name, remark *string, sortOrder *int32) (map[string]any, error) {
 	table, err := catalogTable(kind)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.find(table, tenantID, code); err != nil {
+	if _, err := s.find(table, code); err != nil {
 		return nil, err
 	}
 	updates := map[string]any{"updated_at": NowISO()}
@@ -107,29 +108,29 @@ func (s *CatalogService) Update(kind, tenantID, code string, objectCode, name, r
 	if sortOrder != nil {
 		updates["sort_order"] = *sortOrder
 	}
-	if err := s.DB.Table(table).Where("tenant_id = ? AND code = ?", tenantID, code).
+	if err := s.DB.Table(table).Where("code = ?", code).
 		Updates(updates).Error; err != nil {
 		return nil, err
 	}
-	return s.find(table, tenantID, code)
+	return s.find(table, code)
 }
 
 // Delete 删除（未知 → 404）。
-func (s *CatalogService) Delete(kind, tenantID, code string) error {
+func (s *CatalogService) Delete(kind, code string) error {
 	table, err := catalogTable(kind)
 	if err != nil {
 		return err
 	}
-	if _, err := s.find(table, tenantID, code); err != nil {
+	if _, err := s.find(table, code); err != nil {
 		return err
 	}
-	return s.DB.Table(table).Where("tenant_id = ? AND code = ?", tenantID, code).Delete(nil).Error
+	return s.DB.Table(table).Where("code = ?", code).Delete(nil).Error
 }
 
-// find 按 tenant+code 寻址（唯一 DTO 出口；未知 → 404）。
-func (s *CatalogService) find(table, tenantID, code string) (map[string]any, error) {
+// find 按 code 寻址（唯一 DTO 出口；未知 → 404）。
+func (s *CatalogService) find(table, code string) (map[string]any, error) {
 	var rows []map[string]any
-	err := s.DB.Table(table).Where("tenant_id = ? AND code = ?", tenantID, code).Find(&rows).Error
+	err := s.DB.Table(table).Where("code = ?", code).Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}

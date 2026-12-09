@@ -22,11 +22,11 @@ func (s *Server) catalogSvc() *service.CatalogService { return service.NewCatalo
 // catalogList list 薄壳：守卫 → service → 信封 camel 直出。
 func (s *Server) catalogList(w http.ResponseWriter, r *http.Request, kind string,
 	page, pageSize *int32, objectCode, keyword *string) {
-	claims, ok := s.authenticated(w, r)
+	_, ok := s.authenticated(w, r)
 	if !ok {
 		return
 	}
-	items, err := s.catalogSvc().List(kind, claims["tenant_id"].(string),
+	items, err := s.catalogSvc().List(kind,
 		derefStr(objectCode), derefStr(keyword))
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -54,13 +54,13 @@ func derefStr(v *string) string {
 
 // catalogCreate create 薄壳。
 func (s *Server) catalogCreate(w http.ResponseWriter, r *http.Request, kind string) {
-	claims, ok := s.authenticated(w, r)
+	_, ok := s.authenticated(w, r)
 	if !ok {
 		return
 	}
 	var body genapi.CreateCatalogEntryRequest
 	decodeBody(r, &body)
-	entry, err := s.catalogSvc().Create(kind, claims["tenant_id"].(string),
+	entry, err := s.catalogSvc().Create(kind,
 		body.Code, body.Name, body.InspectionObjectCode, body.Remark, body.SortOrder)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -71,13 +71,13 @@ func (s *Server) catalogCreate(w http.ResponseWriter, r *http.Request, kind stri
 
 // catalogUpdate update 薄壳。
 func (s *Server) catalogUpdate(w http.ResponseWriter, r *http.Request, kind, code string) {
-	claims, ok := s.authenticated(w, r)
+	_, ok := s.authenticated(w, r)
 	if !ok {
 		return
 	}
 	var body genapi.UpdateCatalogEntryRequest
 	decodeBody(r, &body)
-	entry, err := s.catalogSvc().Update(kind, claims["tenant_id"].(string), code,
+	entry, err := s.catalogSvc().Update(kind, code,
 		body.InspectionObjectCode, body.Name, body.Remark, body.SortOrder)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -88,11 +88,11 @@ func (s *Server) catalogUpdate(w http.ResponseWriter, r *http.Request, kind, cod
 
 // catalogDelete delete 薄壳（204 无体）。
 func (s *Server) catalogDelete(w http.ResponseWriter, r *http.Request, kind, code string) {
-	claims, ok := s.authenticated(w, r)
+	_, ok := s.authenticated(w, r)
 	if !ok {
 		return
 	}
-	if err := s.catalogSvc().Delete(kind, claims["tenant_id"].(string), code); err != nil {
+	if err := s.catalogSvc().Delete(kind, code); err != nil {
 		familyerrors.Write(w, err)
 		return
 	}

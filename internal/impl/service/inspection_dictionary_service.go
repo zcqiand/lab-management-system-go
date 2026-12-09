@@ -8,8 +8,9 @@ package service
 // - list：keyword（code/name 大小写不敏感 LIKE）+ 各自专有过滤，排序 sort_order, code；
 //   信封（page 缺省 1、pageSize 缺省 = items.size）在 handler
 // - create：必填键缺失 → 400；缺省值镜像 rails attrs（specialty isOfficial/enabled
-//   true；object isOptionalForQualification false；parameter rawName/canonicalName
-//   缺省 = name、aliases []、sourceType official；standard status active）
+//   true；object isOptionalForQualification false；parameter sourceType official
+//   —— rawName/canonicalName/aliases 已随 shared migration 0013 摘列；
+//   standard status active）
 // - update：PATCH 三模式（truthy 字符串非空才写 / strict 非 nil 才写 / key 非 nil 即写），
 //   updated_at 恒刷新；未知 code → 404
 // - delete：204 由 handler 回；未知 → 404
@@ -21,7 +22,6 @@ package service
 // - list 按 code/role 过滤（blank = 不过滤），DTO 不含时间戳
 
 import (
-	"encoding/json"
 	"strings"
 
 	"gorm.io/gorm"
@@ -165,9 +165,23 @@ func (s *InspectionDictionaryService) DeleteSpecialty(code string) error {
 
 // ---- M06.F02 InspectionObject ----
 
-func dtoObject(row map[string]any) map[string]any {
+// specialtyOf 对象↔专项链表读链首行（specialty_code 字典序首行，确定性；
+// 未挂链 = nil——对象表无专项列，0007 起走 inspection_specialty_objects，
+// rails InspectionDictionary::Objects#specialty_of 镜像）。
+func (s *InspectionDictionaryService) specialtyOf(objectCode string) any {
+	var rows []map[string]any
+	if err := s.DB.Table("inspection_specialty_objects").
+		Where("inspection_object_code = ?", objectCode).
+		Order("inspection_specialty_code asc").Limit(1).Find(&rows).Error; err != nil || len(rows) == 0 {
+		return nil
+	}
+	return rows[0]["inspection_specialty_code"]
+}
+
+// dtoObject M06.F02 DTO（inspection_specialty_code 链表承接——非列读）。
+func (s *InspectionDictionaryService) dtoObject(row map[string]any) map[string]any {
 	return map[string]any{
-		"code": row["code"], "inspectionSpecialtyCode": row["inspection_specialty_code"],
+		"code": row["code"], "inspectionSpecialtyCode": s.specialtyOf(row["code"].(string)),
 		"sourceProjectNo": row["source_project_no"], "sourceProjectName": row["source_project_name"],
 		"name": row["name"], "isOptionalForQualification": row["is_optional_for_qualification"],
 		"isOfficial": row["is_official"], "enabled": row["enabled"],
@@ -175,11 +189,17 @@ func dtoObject(row map[string]any) map[string]any {
 	}
 }
 
-// ListObjects keyword + 专项过滤。
+// ListObjects keyword + 专项过滤（链表 pluck 对象 code 集——rails 镜像）。
 func (s *InspectionDictionaryService) ListObjects(keyword, specialtyCode string) ([]map[string]any, error) {
 	q := keywordLike(s.DB.Table("inspection_objects"), keyword)
 	if strings.TrimSpace(specialtyCode) != "" {
-		q = q.Where("inspection_specialty_code = ?", specialtyCode)
+		var codes []string
+		if err := s.DB.Table("inspection_specialty_objects").
+			Where("inspection_specialty_code = ?", specialtyCode).
+			Pluck("inspection_object_code", &codes).Error; err != nil {
+			return nil, err
+		}
+		q = q.Where("code IN ?", codes)
 	}
 	var rows []map[string]any
 	if err := q.Order("sort_order asc, code asc").Find(&rows).Error; err != nil {
@@ -187,7 +207,7 @@ func (s *InspectionDictionaryService) ListObjects(keyword, specialtyCode string)
 	}
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, dtoObject(r))
+		out = append(out, s.dtoObject(r))
 	}
 	return out, nil
 }
@@ -199,7 +219,8 @@ type CreateObjectInput struct {
 	SortOrder                                                               *int32
 }
 
-// CreateObject 新建。
+// CreateObject 新建（inspectionSpecialtyCode 只校验必填、不落列——链表承接，
+// rails objects.rb 同注）。
 func (s *InspectionDictionaryService) CreateObject(in CreateObjectInput) (map[string]any, error) {
 	if in.Code == "" || in.InspectionSpecialtyCode == "" || in.SourceProjectNo == "" ||
 		in.SourceProjectName == "" || in.Name == "" {
@@ -208,7 +229,7 @@ func (s *InspectionDictionaryService) CreateObject(in CreateObjectInput) (map[st
 	}
 	now := NowISO()
 	row := map[string]any{
-		"code": in.Code, "inspection_specialty_code": in.InspectionSpecialtyCode,
+		"code":              in.Code,
 		"source_project_no": in.SourceProjectNo, "source_project_name": in.SourceProjectName,
 		"name": in.Name, "is_optional_for_qualification": derefBool(in.IsOptionalForQualification, false),
 		"is_official": derefBool(in.IsOfficial, true), "enabled": derefBool(in.Enabled, true),
@@ -217,12 +238,13 @@ func (s *InspectionDictionaryService) CreateObject(in CreateObjectInput) (map[st
 	if err := s.DB.Table("inspection_objects").Create(row).Error; err != nil {
 		return nil, err
 	}
-	return dtoObject(row), nil
+	return s.dtoObject(row), nil
 }
 
-// UpdateObject PATCH（truthy: specialty/sourceProjectNo/sourceProjectName/name；
-// strict: isOptionalForQualification/isOfficial/enabled/sortOrder）。
-func (s *InspectionDictionaryService) UpdateObject(code string, specialtyCode, sourceProjectNo,
+// UpdateObject PATCH（truthy: sourceProjectNo/sourceProjectName/name；
+// strict: isOptionalForQualification/isOfficial/enabled/sortOrder；
+// inspectionSpecialtyCode 不在 UPDATE_FIELDS——链表关系不走 PATCH）。
+func (s *InspectionDictionaryService) UpdateObject(code string, _ *string, sourceProjectNo,
 	sourceProjectName, name *string, isOptionalForQualification, isOfficial, enabled *bool,
 	sortOrder *int32) (map[string]any, error) {
 	if _, err := s.findRow("inspection_objects", code); err != nil {
@@ -230,10 +252,9 @@ func (s *InspectionDictionaryService) UpdateObject(code string, specialtyCode, s
 	}
 	updates := map[string]any{"updated_at": NowISO()}
 	for k, v := range map[string]*string{
-		"inspection_specialty_code": specialtyCode,
-		"source_project_no":         sourceProjectNo,
-		"source_project_name":       sourceProjectName,
-		"name":                      name,
+		"source_project_no":   sourceProjectNo,
+		"source_project_name": sourceProjectName,
+		"name":                name,
 	} {
 		if v != nil && *v != "" {
 			updates[k] = *v
@@ -259,7 +280,7 @@ func (s *InspectionDictionaryService) UpdateObject(code string, specialtyCode, s
 	if err != nil {
 		return nil, err
 	}
-	return dtoObject(row), nil
+	return s.dtoObject(row), nil
 }
 
 // DeleteObject 删除（未知 → 404）。
@@ -272,22 +293,13 @@ func (s *InspectionDictionaryService) DeleteObject(code string) error {
 
 // ---- M06.F03 InspectionParameter ----
 
+// dtoParameter M06.F03 DTO（raw_name/canonical_name/method_text/aliases 已随
+// shared migration 0013 摘列——DTO 不携带，rails InspectionDictionary::Parameters 镜像）。
 func dtoParameter(row map[string]any) map[string]any {
-	var aliases []string
-	switch raw := row["aliases"].(type) {
-	case []byte:
-		_ = json.Unmarshal(raw, &aliases)
-	case string:
-		_ = json.Unmarshal([]byte(raw), &aliases)
-	}
-	if aliases == nil {
-		aliases = []string{}
-	}
 	return map[string]any{
-		"code": row["code"], "name": row["name"], "rawName": row["raw_name"],
-		"canonicalName": row["canonical_name"], "methodText": row["method_text"],
-		"aliases": aliases, "unit": row["unit"], "sourceType": row["source_type"],
-		"sortOrder": row["sort_order"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
+		"code": row["code"], "name": row["name"], "unit": row["unit"],
+		"sourceType": row["source_type"],
+		"sortOrder":  row["sort_order"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
 	}
 }
 
@@ -308,13 +320,13 @@ func (s *InspectionDictionaryService) ListParameters(keyword, sourceType string)
 	return out, nil
 }
 
-// CreateParameterInput create 载荷（必填 code/name；rawName/canonicalName 缺省 = name）。
+// CreateParameterInput create 载荷（必填 code/name；sourceType 缺省 official——
+// 0013 摘列后无 rawName/canonicalName/aliases 缺省面）。
 type CreateParameterInput struct {
-	Code, Name, RawName, CanonicalName string
-	MethodText, Unit                   *string
-	Aliases                            []string
-	SourceType                         string
-	SortOrder                          *int32
+	Code, Name string
+	Unit       *string
+	SourceType string
+	SortOrder  *int32
 }
 
 // CreateParameter 新建。
@@ -322,30 +334,15 @@ func (s *InspectionDictionaryService) CreateParameter(in CreateParameterInput) (
 	if in.Code == "" || in.Name == "" {
 		return nil, familyerrors.ErrBadRequest("code/name are required")
 	}
-	rawName, canonicalName := in.RawName, in.CanonicalName
-	if rawName == "" {
-		rawName = in.Name
-	}
-	if canonicalName == "" {
-		canonicalName = in.Name
-	}
 	sourceType := in.SourceType
 	if sourceType == "" {
 		sourceType = "official"
 	}
-	if in.Aliases == nil {
-		in.Aliases = []string{}
-	}
-	aliases, err := json.Marshal(in.Aliases)
-	if err != nil {
-		return nil, err
-	}
 	now := NowISO()
 	row := map[string]any{
-		"code": in.Code, "name": in.Name, "raw_name": rawName,
-		"canonical_name": canonicalName, "method_text": in.MethodText,
-		"aliases": string(aliases), "unit": in.Unit, "source_type": sourceType,
-		"sort_order": derefOr(in.SortOrder, 0), "created_at": now, "updated_at": now,
+		"code": in.Code, "name": in.Name, "unit": in.Unit,
+		"source_type": sourceType,
+		"sort_order":  derefOr(in.SortOrder, 0), "created_at": now, "updated_at": now,
 	}
 	if err := s.DB.Table("inspection_parameters").Create(row).Error; err != nil {
 		return nil, err
@@ -353,11 +350,9 @@ func (s *InspectionDictionaryService) CreateParameter(in CreateParameterInput) (
 	return dtoParameter(row), nil
 }
 
-// UpdateParameter PATCH（truthy: name/rawName/canonicalName/sourceType；
-// key: methodText/aliases/unit；strict: sortOrder）。
-func (s *InspectionDictionaryService) UpdateParameter(code string, name, rawName,
-	canonicalName, methodText *string, aliases []string, unit *string, sourceType *string,
-	sortOrder *int32) (map[string]any, error) {
+// UpdateParameter PATCH（truthy: name/sourceType；key: unit；strict: sortOrder）。
+func (s *InspectionDictionaryService) UpdateParameter(code string, name, unit,
+	sourceType *string, sortOrder *int32) (map[string]any, error) {
 	if _, err := s.findRow("inspection_parameters", code); err != nil {
 		return nil, err
 	}
@@ -365,27 +360,11 @@ func (s *InspectionDictionaryService) UpdateParameter(code string, name, rawName
 	if name != nil && *name != "" {
 		updates["name"] = *name
 	}
-	if rawName != nil && *rawName != "" {
-		updates["raw_name"] = *rawName
-	}
-	if canonicalName != nil && *canonicalName != "" {
-		updates["canonical_name"] = *canonicalName
-	}
 	if sourceType != nil && *sourceType != "" {
 		updates["source_type"] = *sourceType
 	}
-	if methodText != nil {
-		updates["method_text"] = *methodText
-	}
 	if unit != nil {
 		updates["unit"] = *unit
-	}
-	if aliases != nil {
-		b, err := json.Marshal(aliases)
-		if err != nil {
-			return nil, err
-		}
-		updates["aliases"] = string(b)
 	}
 	if sortOrder != nil {
 		updates["sort_order"] = *sortOrder

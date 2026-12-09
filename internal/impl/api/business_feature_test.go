@@ -7,7 +7,7 @@ package api
 // - contracts（M02.F01）：tenant 收口；business 信封（pageSize 缺省 20）；
 //   必填 6 键 400；status 枚举 active/archived（非法 400）；id 前缀 C-
 // - report-names（M06.F07）：code 主键平台级；create 同 code upsert merge；
-//   extFields jsonb DTO 端 null→[]；wrapDict 信封
+//   ext_fields 已随 0007 摘除（DTO 不携带）；wrapDict 信封
 // - 三组 junction link/unlink/list：link 幂等 204、unlink 幂等 204、短信封
 //
 // 真库 lab_test，WithTx 整体回滚（testsupport.Tx）——不污染种子态。
@@ -123,7 +123,8 @@ func TestContractCycle(t *testing.T) {
 }
 
 // TestReportNameCycle 报告名称五件套：code/name 必填 → 同 code upsert merge →
-// extFields jsonb → 信封 list → PATCH → delete。
+// ext_fields 已随 0007 摘除（DTO 不携带、传了也不写——接口面走
+// report-name-interfaces 链）→ 信封 list → PATCH → delete。
 // fn: M06.F07.I01
 // fn: M06.F07.I02
 // fn: M06.F07.I03
@@ -146,8 +147,9 @@ func TestReportNameCycle(t *testing.T) {
 		t.Fatalf("create 期望 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
 	created := jsonBody(t, rec)
-	if ext, ok := created["extFields"].([]any); !ok || len(ext) != 0 {
-		t.Fatalf("extFields 缺省应 []: %v", created["extFields"])
+	// ext_fields 已摘除：DTO 不携带（normalize 契约：nil 键不出 JSON）
+	if _, has := created["extFields"]; has {
+		t.Fatalf("create DTO 不应携带 extFields: %v", created)
 	}
 	if created["sortOrder"].(float64) != 0 {
 		t.Fatalf("sortOrder 缺省 0: %v", created)
@@ -159,16 +161,19 @@ func TestReportNameCycle(t *testing.T) {
 		t.Fatalf("同 code create 应 merge 200: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// get + extFields jsonb 写读
+	// get + extFields 传入即忽略（已退役，不写不读）
 	rec = doJSON(t, s, "PUT", "/api/report-names/"+code, map[string]any{
-		"extFields": []map[string]any{{"key": "strength", "label": "强度", "type": "number"}}}, hdr)
+		"extFields": []map[string]any{{"key": "strength", "label": "强度", "type": "number"}},
+		"fullName":  "全名" + suffix}, hdr)
 	if rec.Code != 200 {
 		t.Fatalf("update 期望 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
 	updated := jsonBody(t, rec)
-	ext := updated["extFields"].([]any)
-	if len(ext) != 1 || ext[0].(map[string]any)["key"] != "strength" {
-		t.Fatalf("extFields jsonb 回读不符: %v", updated["extFields"])
+	if _, has := updated["extFields"]; has {
+		t.Fatalf("update DTO 不应携带 extFields: %v", updated)
+	}
+	if updated["fullName"] != "全名"+suffix {
+		t.Fatalf("fullName PATCH 不符: %v", updated)
 	}
 	if updated["summaryName"] != "摘要" {
 		t.Fatalf("merge 未提字段应保留: %v", updated)
@@ -178,11 +183,14 @@ func TestReportNameCycle(t *testing.T) {
 		t.Fatalf("未知 code get 应 404，得 %d", rec.Code)
 	}
 
-	// list：wrapDict 信封 + keyword
+	// list：wrapDict 信封 + keyword + DTO 无 extFields
 	rec = doReq(t, s, "GET", "/api/report-names?keyword="+code, "", hdr)
 	m := jsonBody(t, rec)
 	if m["page"].(float64) != 1 || m["total"].(float64) != 1 {
 		t.Fatalf("list 信封不符: %v", m)
+	}
+	if _, has := m["items"].([]any)[0].(map[string]any)["extFields"]; has {
+		t.Fatalf("list DTO 不应携带 extFields: %v", m["items"])
 	}
 
 	rec = doReq(t, s, "DELETE", "/api/report-names/"+code, "", hdr)

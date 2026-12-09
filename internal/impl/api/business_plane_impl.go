@@ -183,11 +183,6 @@ func (s *Server) ReportNamesCreateReportName(w http.ResponseWriter, r *http.Requ
 	if body.FullName != nil {
 		in.FullName = *body.FullName
 	}
-	if body.ExtFields != nil {
-		for _, e := range *body.ExtFields {
-			in.ExtFields = append(in.ExtFields, e)
-		}
-	}
 	dto, err := s.rnSvc().CreateReportName(in)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -202,14 +197,8 @@ func (s *Server) ReportNamesUpdateReportName(w http.ResponseWriter, r *http.Requ
 	if _, ok := s.authenticated(w, r); !ok {
 		return
 	}
-	var extFields []any
-	if body.ExtFields != nil {
-		for _, e := range *body.ExtFields {
-			extFields = append(extFields, e)
-		}
-	}
 	dto, err := s.rnSvc().UpdateReportName(code, derefStr(body.Name), derefStr(body.FullName),
-		derefStr(body.TemplatePath), derefStr(body.SummaryName), extFields,
+		derefStr(body.TemplatePath), derefStr(body.SummaryName),
 		derefStr(body.Description), body.SortOrder)
 	if err != nil {
 		familyerrors.Write(w, err)

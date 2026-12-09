@@ -2,17 +2,23 @@ package service
 
 // parameter_plane_service.go — 参数面三服务（REQ-2026-004 Task 8）：
 // CalculationMethod（M06.F05）/ ParamInterface（M06.F08）/ TechnicalRequirement
-// （M06.F06）—— lab-springboot + rails 同名 service 1:1 镜像。
+// （M06.F06）—— rails 同名 service 1:1 镜像（2026-12-09 --all 真红修复批，
+// 五波 shared 摘列消费侧回放）。
 //
-// - 计算方法：复合双键，平台级；create 同 PK upsert merge（springboot save=merge
-//   镜像）；缺省 algorithmType=manual / specimenCount=1 / sortOrder=0；list 裸数组
-//   双过滤，排序 sort_order, object, parameter；PATCH truthy/strict
-// - 参数界面：code/componentPath 必填；config jsonb DTO 端 null→{}；list 信封
-//   （handler）；update truthy/sortOrder=0 不写（ruby truthy 镜像）；
-//   link/unlink 幂等 204、list-links 短信封（handler）
+// - 计算方法：V018 三键 PK（object × parameter × testingStandard），平台级；
+//   create 必填 testingStandardCode（库列 NN 且 PK 成员，R6-2 禁兜底）、撞三键
+//   400 禁 merge；契约路径只 2 段——get/update 取族首行 testing_standard_code ASC、
+//   delete 删整族（族空才 404）；reportNameCode/specimenCount 已随 0011/0012 摘除
+// - 参数界面：create 必填仅 code；version 服务端管理常量 1；config jsonb DTO 端
+//   null→{}；componentPath/sortOrder/isOfficial 已随 0002/0004 摘列；
+//   link/unlink 幂等 204、list-links 短信封（handler）；link 契约 4 键
+//   （parameter/paramInterface 必填 + reportName/inspectionStandard 可空，config
+//   已随 0007 域重组出 link 契约）
 // - 技术要求：业务三键，平台级编目无租户列（2026-11-09 人裁 tech_req 归全局，
-//   nextjs R6-3 同语义——认证但不过滤）；create 同 PK merge；缺省 numeric/≥/manual/
-//   draft；list 裸数组 4 过滤；update nil-skip 全字段
+//   nextjs R6-3 同语义——认证但不过滤）；V020 8 列 + 0016 conditions 第 4 键 =
+//   9 列复合 PK（三键 × 六变体，变体列 NOT NULL DEFAULT ''，'' 哨兵=不限维度），
+//   三键 API=精确命中变体族 '' 行；create 同 PK merge；缺省 numeric/≥/manual/
+//   draft；list 裸数组 4 过滤；update nil-skip（PK 列不可经 update 改）
 
 import (
 	"encoding/json"
@@ -42,9 +48,7 @@ func dtoCalcMethod(row map[string]any) map[string]any {
 		"inspectionObjectCode":    row["inspection_object_code"],
 		"inspectionParameterCode": row["inspection_parameter_code"],
 		"testingStandardCode":     row["testing_standard_code"],
-		"reportNameCode":          row["report_name_code"],
 		"algorithmType":           row["algorithm_type"],
-		"specimenCount":           row["specimen_count"],
 		"formula":                 row["formula"],
 		"conditions":              row["conditions"],
 		"roundingRule":            row["rounding_rule"],
@@ -55,12 +59,12 @@ func dtoCalcMethod(row map[string]any) map[string]any {
 	}
 }
 
-// findCalcMethod 复合键寻址（未知 → 404）。
-func (s *CalculationMethodService) findCalcMethod(objectCode, parameterCode string) (map[string]any, error) {
+// firstCalcRow 契约 2 段路径：族内按 testing_standard_code ASC 取首行（未知 → 404）。
+func (s *CalculationMethodService) firstCalcRow(objectCode, parameterCode string) (map[string]any, error) {
 	var rows []map[string]any
 	err := s.DB.Table(calcMethodsTable).
 		Where("inspection_object_code = ? AND inspection_parameter_code = ?", objectCode, parameterCode).
-		Find(&rows)
+		Order("testing_standard_code asc").Limit(1).Find(&rows)
 	if err.Error != nil {
 		return nil, err.Error
 	}
@@ -70,8 +74,9 @@ func (s *CalculationMethodService) findCalcMethod(objectCode, parameterCode stri
 	return rows[0], nil
 }
 
-// ListCalcMethods 双过滤全量（裸数组，排序 sort_order, object, parameter）。
-func (s *CalculationMethodService) ListCalcMethods(objectCode, parameterCode string) ([]map[string]any, error) {
+// ListCalcMethods 三过滤全量（裸数组，排序 testing_standard_code, sort_order,
+// object, parameter——V018）。
+func (s *CalculationMethodService) ListCalcMethods(objectCode, parameterCode, standardCode string) ([]map[string]any, error) {
 	q := s.DB.Table(calcMethodsTable)
 	if strings.TrimSpace(objectCode) != "" {
 		q = q.Where("inspection_object_code = ?", objectCode)
@@ -79,8 +84,11 @@ func (s *CalculationMethodService) ListCalcMethods(objectCode, parameterCode str
 	if strings.TrimSpace(parameterCode) != "" {
 		q = q.Where("inspection_parameter_code = ?", parameterCode)
 	}
+	if strings.TrimSpace(standardCode) != "" {
+		q = q.Where("testing_standard_code = ?", standardCode)
+	}
 	var rows []map[string]any
-	if err := q.Order("sort_order asc, inspection_object_code asc, inspection_parameter_code asc").
+	if err := q.Order("testing_standard_code asc, sort_order asc, inspection_object_code asc, inspection_parameter_code asc").
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -91,9 +99,9 @@ func (s *CalculationMethodService) ListCalcMethods(objectCode, parameterCode str
 	return out, nil
 }
 
-// GetCalcMethod 详情。
+// GetCalcMethod 详情（契约 2 段路径：族首行）。
 func (s *CalculationMethodService) GetCalcMethod(objectCode, parameterCode string) (map[string]any, error) {
-	row, err := s.findCalcMethod(objectCode, parameterCode)
+	row, err := s.firstCalcRow(objectCode, parameterCode)
 	if err != nil {
 		return nil, err
 	}
@@ -103,17 +111,32 @@ func (s *CalculationMethodService) GetCalcMethod(objectCode, parameterCode strin
 // CreateCalcMethodInput create 载荷。
 type CreateCalcMethodInput struct {
 	InspectionObjectCode, InspectionParameterCode string
-	TestingStandardCode, ReportNameCode           *string
+	TestingStandardCode                           string
 	AlgorithmType                                 string
-	SpecimenCount, SortOrder                      *int32
+	SortOrder                                     *int32
 	Formula, Conditions, RoundingRule, Remark     *string
 }
 
-// CreateCalcMethod 新建（同 PK upsert merge——双键必填，缺省 manual/1/0）。
+// CreateCalcMethod 新建（三键必填——testingStandardCode 缺 → 400 禁兜底；
+// 撞三键 400 禁 merge——V018/R6-2，旧 merge 语义已退役）。
 func (s *CalculationMethodService) CreateCalcMethod(in CreateCalcMethodInput) (map[string]any, error) {
 	if in.InspectionObjectCode == "" || in.InspectionParameterCode == "" {
 		return nil, familyerrors.ErrBadRequest(
 			"inspectionObjectCode and inspectionParameterCode are required")
+	}
+	if strings.TrimSpace(in.TestingStandardCode) == "" {
+		return nil, familyerrors.ErrBadRequest(
+			"testingStandardCode 必填（库列非空且为主键成员）")
+	}
+	var exist []map[string]any
+	if err := s.DB.Table(calcMethodsTable).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ? AND testing_standard_code = ?",
+			in.InspectionObjectCode, in.InspectionParameterCode, in.TestingStandardCode).
+		Find(&exist).Error; err != nil {
+		return nil, err
+	}
+	if len(exist) > 0 {
+		return nil, familyerrors.ErrBadRequest("计算方法已存在（object+parameter+standard）")
 	}
 	algorithmType := in.AlgorithmType
 	if algorithmType == "" {
@@ -124,9 +147,7 @@ func (s *CalculationMethodService) CreateCalcMethod(in CreateCalcMethodInput) (m
 		"inspection_object_code":    in.InspectionObjectCode,
 		"inspection_parameter_code": in.InspectionParameterCode,
 		"testing_standard_code":     in.TestingStandardCode,
-		"report_name_code":          in.ReportNameCode,
 		"algorithm_type":            algorithmType,
-		"specimen_count":            derefOr(in.SpecimenCount, 1),
 		"formula":                   in.Formula,
 		"conditions":                in.Conditions,
 		"rounding_rule":             in.RoundingRule,
@@ -134,60 +155,56 @@ func (s *CalculationMethodService) CreateCalcMethod(in CreateCalcMethodInput) (m
 		"sort_order":                derefOr(in.SortOrder, 0),
 		"created_at":                now, "updated_at": now,
 	}
-	if _, err := s.findCalcMethod(in.InspectionObjectCode, in.InspectionParameterCode); err == nil {
-		// 同 PK merge：整行覆盖（含 created_at——springboot save=merge 镜像）
-		if err := s.DB.Table(calcMethodsTable).
-			Where("inspection_object_code = ? AND inspection_parameter_code = ?",
-				in.InspectionObjectCode, in.InspectionParameterCode).
-			Updates(row).Error; err != nil {
-			return nil, err
-		}
-	} else if err := s.DB.Table(calcMethodsTable).Create(row).Error; err != nil {
+	if err := s.DB.Table(calcMethodsTable).Create(row).Error; err != nil {
 		return nil, err
 	}
 	return dtoCalcMethod(row), nil
 }
 
-// UpdateCalcMethod PATCH（truthy 字符串 / strict 数值；updated_at 恒刷新）。
+// UpdateCalcMethod PATCH（契约 2 段路径：族首行；PK 列不可经 update 改，
+// reportNameCode/specimenCount 已退役；truthy 字符串 / strict 数值，updated_at 恒刷新）。
 func (s *CalculationMethodService) UpdateCalcMethod(objectCode, parameterCode string,
-	testingStandardCode, reportNameCode string, algorithmType string,
-	specimenCount, sortOrder *int32, formula, conditions, roundingRule, remark *string) (map[string]any, error) {
-	if _, err := s.findCalcMethod(objectCode, parameterCode); err != nil {
+	algorithmType string, sortOrder *int32, formula, conditions, roundingRule, remark *string) (map[string]any, error) {
+	if _, err := s.firstCalcRow(objectCode, parameterCode); err != nil {
 		return nil, err
 	}
 	updates := map[string]any{"updated_at": NowISO()}
 	// truthy：非空才写（handler 已把空串折成 ""）
 	for col, v := range map[string]string{
-		"testing_standard_code": testingStandardCode,
-		"report_name_code":      reportNameCode,
-		"algorithm_type":        algorithmType,
-		"formula":               derefStrVal(formula),
-		"conditions":            derefStrVal(conditions),
-		"rounding_rule":         derefStrVal(roundingRule),
-		"remark":                derefStrVal(remark),
+		"algorithm_type": algorithmType,
+		"formula":        derefStrVal(formula),
+		"conditions":     derefStrVal(conditions),
+		"rounding_rule":  derefStrVal(roundingRule),
+		"remark":         derefStrVal(remark),
 	} {
 		if v != "" {
 			updates[col] = v
 		}
 	}
-	if specimenCount != nil {
-		updates["specimen_count"] = *specimenCount
-	}
 	if sortOrder != nil {
 		updates["sort_order"] = *sortOrder
 	}
 	if err := s.DB.Table(calcMethodsTable).
-		Where("inspection_object_code = ? AND inspection_parameter_code = ?", objectCode, parameterCode).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ?",
+			objectCode, parameterCode).
 		Updates(updates).Error; err != nil {
 		return nil, err
 	}
+	// 语义镜像 rails update：改后仍取族首行（testing_standard_code 不可改，
+	// 首行不变）
 	return s.GetCalcMethod(objectCode, parameterCode)
 }
 
-// DeleteCalcMethod 删除（未知 → 404）。
+// DeleteCalcMethod 删除（契约 2 段路径：删整族，族空才 404——V018）。
 func (s *CalculationMethodService) DeleteCalcMethod(objectCode, parameterCode string) error {
-	if _, err := s.findCalcMethod(objectCode, parameterCode); err != nil {
+	var rows []map[string]any
+	if err := s.DB.Table(calcMethodsTable).
+		Where("inspection_object_code = ? AND inspection_parameter_code = ?", objectCode, parameterCode).
+		Find(&rows).Error; err != nil {
 		return err
+	}
+	if len(rows) == 0 {
+		return familyerrors.ErrNotFound("CalculationMethod not found")
 	}
 	return s.DB.Table(calcMethodsTable).
 		Where("inspection_object_code = ? AND inspection_parameter_code = ?", objectCode, parameterCode).
@@ -208,12 +225,13 @@ func NewParamInterfaceService(db *gorm.DB) *ParamInterfaceService {
 
 const paramInterfacesTable = "inspection_param_interfaces"
 
-// dtoParamInterface config jsonb 回读（null → {}——deserialize 镜像）。
+// dtoParamInterface DTO（componentPath/sortOrder/isOfficial 已随 0002/0004 摘列；
+// version 服务端管理；config jsonb 回读 null → {}——deserialize 镜像）。
 func dtoParamInterface(row map[string]any) map[string]any {
 	return map[string]any{
-		"code": row["code"], "name": row["name"], "componentPath": row["component_path"],
-		"description": row["description"], "isOfficial": row["is_official"],
-		"sortOrder": row["sort_order"], "config": jsonbMap(row["config"]),
+		"code": row["code"], "name": row["name"],
+		"description": row["description"], "version": row["version"],
+		"config":    jsonbMap(row["config"]),
 		"createdAt": row["created_at"], "updatedAt": row["updated_at"],
 	}
 }
@@ -242,10 +260,10 @@ func (s *ParamInterfaceService) findParamInterface(code string) (map[string]any,
 	return rows[0], nil
 }
 
-// ListParamInterfaces keyword 过滤（信封在 handler）。
+// ListParamInterfaces keyword 过滤（信封在 handler；排序 code asc——sort_order 列已摘）。
 func (s *ParamInterfaceService) ListParamInterfaces(keyword string) ([]map[string]any, error) {
 	var rows []map[string]any
-	q := keywordLike(s.DB.Table(paramInterfacesTable), keyword).Order("sort_order asc, code asc")
+	q := keywordLike(s.DB.Table(paramInterfacesTable), keyword).Order("code asc")
 	if err := q.Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -267,16 +285,14 @@ func (s *ParamInterfaceService) GetParamInterface(code string) (map[string]any, 
 
 // CreateParamInterfaceInput create 载荷。
 type CreateParamInterfaceInput struct {
-	Code, Name, ComponentPath, Description string
-	IsOfficial                             *bool
-	SortOrder                              *int32
-	Config                                 map[string]any
+	Code, Name, Description string
+	Config                  map[string]any
 }
 
-// CreateParamInterface 新建（code/componentPath 必填；config 缺省 {}）。
+// CreateParamInterface 新建（create 必填仅 code；version 服务端管理常量 1）。
 func (s *ParamInterfaceService) CreateParamInterface(in CreateParamInterfaceInput) (map[string]any, error) {
-	if in.Code == "" || in.ComponentPath == "" {
-		return nil, familyerrors.ErrBadRequest("code and componentPath are required")
+	if in.Code == "" {
+		return nil, familyerrors.ErrBadRequest("code is required")
 	}
 	config := "{}"
 	if in.Config != nil {
@@ -288,8 +304,7 @@ func (s *ParamInterfaceService) CreateParamInterface(in CreateParamInterfaceInpu
 	}
 	now := NowISO()
 	row := map[string]any{
-		"code": in.Code, "component_path": in.ComponentPath,
-		"is_official": in.IsOfficial, "sort_order": derefOr(in.SortOrder, 0),
+		"code": in.Code, "version": 1,
 		"config": config, "created_at": now, "updated_at": now,
 	}
 	if in.Name != "" {
@@ -304,10 +319,10 @@ func (s *ParamInterfaceService) CreateParamInterface(in CreateParamInterfaceInpu
 	return dtoParamInterface(row), nil
 }
 
-// UpdateParamInterface PATCH（truthy 字符串 / strict isOfficial / sortOrder 非 0 才写
-// ——ruby `if body['sortOrder']` 镜像；config 非 nil 才写）。
-func (s *ParamInterfaceService) UpdateParamInterface(code, name, componentPath, description string,
-	isOfficial *bool, sortOrder *int32, config map[string]any) (map[string]any, error) {
+// UpdateParamInterface PATCH（truthy name/description；config 非 nil 才写；
+// version 服务端管理不可改——sortOrder=0 不写语义随列摘除退役）。
+func (s *ParamInterfaceService) UpdateParamInterface(code, name, description string,
+	config map[string]any) (map[string]any, error) {
 	if _, err := s.findParamInterface(code); err != nil {
 		return nil, err
 	}
@@ -315,17 +330,8 @@ func (s *ParamInterfaceService) UpdateParamInterface(code, name, componentPath, 
 	if name != "" {
 		updates["name"] = name
 	}
-	if componentPath != "" {
-		updates["component_path"] = componentPath
-	}
 	if description != "" {
 		updates["description"] = description
-	}
-	if isOfficial != nil {
-		updates["is_official"] = *isOfficial
-	}
-	if sortOrder != nil && *sortOrder != 0 {
-		updates["sort_order"] = *sortOrder
 	}
 	if config != nil {
 		b, err := json.Marshal(config)
@@ -351,24 +357,18 @@ func (s *ParamInterfaceService) DeleteParamInterface(code string) error {
 
 // ---- M06.F08 parameter ↔ param-interface junction ----
 
-// LinkParamInterface upsert（缺键 400；config jsonb 载荷；重复 link 整行覆盖）。
+// LinkParamInterface upsert（缺键 400；link 契约 4 键——parameter/paramInterface
+// 必填 + reportName/inspectionStandard 可空；config 已随 0007 域重组出 link 契约）。
 func (s *ParamInterfaceService) LinkParamInterface(parameterCode, interfaceCode string,
-	reportNameCode *string, config map[string]any) error {
+	reportNameCode, inspectionStandardCode *string) error {
 	if err := requireNonBlank(parameterCode, interfaceCode); err != nil {
 		return err
-	}
-	var configJSON any
-	if config != nil {
-		b, err := json.Marshal(config)
-		if err != nil {
-			return err
-		}
-		configJSON = string(b)
 	}
 	return upsertJunctionTable(s.DB, "inspection_param_interface_links",
 		map[string]any{"inspection_parameter_code": parameterCode,
 			"param_interface_code": interfaceCode},
-		map[string]any{"report_name_code": reportNameCode, "config": configJSON})
+		map[string]any{"report_name_code": reportNameCode,
+			"inspection_standard_code": inspectionStandardCode})
 }
 
 // UnlinkParamInterface 幂等删除。
@@ -397,7 +397,7 @@ func (s *ParamInterfaceService) ListParamInterfaceLinks(parameterCode, interface
 			"inspectionParameterCode": r["inspection_parameter_code"],
 			"paramInterfaceCode":      r["param_interface_code"],
 			"reportNameCode":          r["report_name_code"],
-			"config":                  jsonbMap(r["config"]),
+			"inspectionStandardCode":  r["inspection_standard_code"],
 		})
 	}
 	return out, nil
@@ -418,10 +418,10 @@ func NewTechnicalRequirementService(db *gorm.DB) *TechnicalRequirementService {
 
 const techReqTable = "inspection_technical_requirements"
 
-// techReqVariantCols 变体族列（V020，账 11 收链 2026-11-18）：NOT NULL DEFAULT ”，
-// ” 哨兵=不限维度，进 8 列 PK；三键 API=精确命中变体族 ” 行（spring IdClass 便利
-// 构造子同裁定——现库变体行全 ”，行级即族级；变体行族级语义无消费方，不顺手做）。
-const techReqVariantWhere = " AND brand = '' AND model = '' AND spec = '' AND grade = '' AND sieve = ''"
+// techReqVariants 变体族列（V020 8 列 + 0016 conditions 第 4 键 = 9 列复合 PK）：
+// NOT NULL DEFAULT ”，” 哨兵=不限维度；三键 API=精确命中变体族 ” 行（spring
+// IdClass 便利构造子同裁定）；PK 列不可经 update 改（rails UPDATE_FIELDS 同裁定）。
+const techReqVariantWhere = " AND brand = '' AND model = '' AND spec = '' AND grade = '' AND sieve = '' AND conditions = ''"
 
 const techReqVariantOrder = ", brand asc, model asc, spec asc, grade asc, sieve asc"
 
@@ -455,7 +455,7 @@ func dtoTechReq(row map[string]any) map[string]any {
 	}
 }
 
-// findTechReq 三键寻址（未知 → 404；三键=精确命中变体族 ” 行，V020）。
+// findTechReq 三键寻址（未知 → 404；三键=精确命中变体族 ” 行——六变体全 ”，V020/0016）。
 func (s *TechnicalRequirementService) findTechReq(objectCode, parameterCode, standardCode string) (map[string]any, error) {
 	var rows []map[string]any
 	err := s.DB.Table(techReqTable).
@@ -520,7 +520,8 @@ type CreateTechReqInput struct {
 }
 
 // CreateTechReq 新建（三键必填；同 PK merge=精确命中变体族 ” 行（V020）；
-// 缺省 numeric/≥/manual/draft；变体 nil 归一 ”）。
+// 缺省 numeric/≥/manual/draft；六变体（含 conditions）nil 归一 ”——写 NULL
+// 即 23502 → 500；同 3 键不同 brand=不同行）。
 func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[string]any, error) {
 	if in.InspectionObjectCode == "" || in.InspectionParameterCode == "" || in.JudgmentStandardCode == "" {
 		return nil, familyerrors.ErrBadRequest(
@@ -535,7 +536,7 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 		"inspection_object_code":    in.InspectionObjectCode,
 		"inspection_parameter_code": in.InspectionParameterCode,
 		"judgment_standard_code":    in.JudgmentStandardCode,
-		"conditions":                in.Conditions,
+		"conditions":                derefStrVal(in.Conditions), // 0016：PK 第 4 键，nil 归一 ''
 		"value_type":                valueType,
 		"min_value":                 in.MinValue,
 		"max_value":                 in.MaxValue,
@@ -548,7 +549,7 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 		"clause":                    in.Clause,
 		"source_page":               in.SourcePage,
 		"source_hash":               in.SourceHash,
-		"brand":                     derefStrVal(in.Brand), // V020（账 11 收链）：nil 归一 ''，写 NULL 即 23502→500
+		"brand":                     derefStrVal(in.Brand), // V020：PK 变体列，nil 归一 ''
 		"model":                     derefStrVal(in.Model),
 		"grade":                     derefStrVal(in.Grade),
 		"spec":                      derefStrVal(in.Spec),
@@ -572,7 +573,8 @@ func (s *TechnicalRequirementService) CreateTechReq(in CreateTechReqInput) (map[
 	return dtoTechReq(row), nil
 }
 
-// UpdateTechReq PATCH（nil 字段跳过全列；updated_at 恒刷新）。
+// UpdateTechReq PATCH（nil 字段跳过；PK 列（六变体含 conditions）不可经 update 改
+// ——rails apply_update 同裁定；updated_at 恒刷新）。
 func (s *TechnicalRequirementService) UpdateTechReq(objectCode, parameterCode, standardCode string,
 	in UpdateTechReqInput) (map[string]any, error) {
 	if _, err := s.findTechReq(objectCode, parameterCode, standardCode); err != nil {
@@ -580,11 +582,10 @@ func (s *TechnicalRequirementService) UpdateTechReq(objectCode, parameterCode, s
 	}
 	updates := map[string]any{"updated_at": NowISO()}
 	for col, v := range map[string]*string{
-		"conditions": in.Conditions, "target_value": in.TargetValue,
-		"expression": in.Expression, "unit": in.Unit,
+		"target_value": in.TargetValue,
+		"expression":   in.Expression, "unit": in.Unit,
 		"clause": in.Clause, "source_hash": in.SourceHash,
-		"brand": in.Brand, "model": in.Model, "grade": in.Grade,
-		"spec": in.Spec, "sieve": in.Sieve, "remark": in.Remark,
+		"remark": in.Remark,
 	} {
 		if v != nil {
 			updates[col] = *v
@@ -619,13 +620,13 @@ func (s *TechnicalRequirementService) UpdateTechReq(objectCode, parameterCode, s
 	return s.GetTechReq(objectCode, parameterCode, standardCode)
 }
 
-// UpdateTechReqInput update 载荷（全可空，nil 跳过）。
+// UpdateTechReqInput update 载荷（全可空，nil 跳过；PK 列六变体已出列——不可经
+// update 改）。
 type UpdateTechReqInput struct {
-	Conditions, TargetValue, Expression, Unit               *string
+	TargetValue, Expression, Unit                           *string
 	ValueType, Comparison, JudgmentMode, VerificationStatus *string
 	MinValue, MaxValue, SourcePage                          *int32
-	Clause, SourceHash, Brand, Model, Grade                 *string
-	Spec, Sieve, Remark                                     *string
+	Clause, SourceHash, Remark                              *string
 	SortOrder                                               *int32
 }
 

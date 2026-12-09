@@ -123,9 +123,20 @@ func (s *SummaryService) DashboardStats(tenantID string) (map[string]any, error)
 	}
 	hasReportCode := func(r map[string]any) bool { return r["report_code"] != nil }
 	today := time.Now().UTC().Format("2006-01-02")
+	// created_at 是 timestamptz，gorm 读回 time.Time——镜像 rails `.to_s` 的
+	// 字符串前缀判定（「今天」与戳同钟取 UTC，2026-10-21 SummaryApiTest 同坑）
+	dateStr := func(v any) string {
+		switch t := v.(type) {
+		case string:
+			return t
+		case time.Time:
+			return t.UTC().Format("2006-01-02T15:04:05+00:00")
+		}
+		return ""
+	}
 	todayTest := countIf(func(r map[string]any) bool {
-		return strings.HasPrefix(strVal(r["created_at"]), today) ||
-			strings.HasPrefix(strVal(r["test_start_date"]), today)
+		return strings.HasPrefix(dateStr(r["created_at"]), today) ||
+			strings.HasPrefix(dateStr(r["test_start_date"]), today)
 	})
 	rates, err := s.qualifiedRateByMaterial(rows)
 	if err != nil {

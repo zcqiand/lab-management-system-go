@@ -7,13 +7,13 @@ package service
 // - contracts：tenant 收口；keyword LIKE contract_code/project_name；status 枚举
 //   active/archived（非法 400）；id 前缀 C-（uuid）；create 必填 6 键；
 //   update nil-skip（contractCode 不可变）；list 排序 updated_at desc, contract_code
-// - report-names：code 主键平台级；create 同 code upsert merge；extFields jsonb
-//   DTO 端 null→[]；update truthy（extFields 非 nil 即写——ruby [] truthy 镜像）/
-//   strict sortOrder；三组 junction link upsert 覆盖/unlink 幂等/list 无时间戳
+// - report-names：code 主键平台级；create 同 code upsert merge；ext_fields 已随
+//   0007 摘除（DTO 不携带、列不再写入——接口面走 report-name-interfaces 链）；
+//   update truthy / strict sortOrder；三组 junction link upsert 覆盖/unlink 幂等/
+//   list 无时间戳
 
 import (
 	"crypto/rand"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -244,20 +244,13 @@ func NewReportNameService(db *gorm.DB) *ReportNameService {
 
 const reportNamesTable = "inspection_report_names"
 
-// dtoReportName extFields jsonb 回读（null → []）。
+// dtoReportName DTO（ext_fields 已随 0007 摘除，DTO 不携带）。
 func dtoReportName(row map[string]any) map[string]any {
-	ext := []any{}
-	switch raw := row["ext_fields"].(type) {
-	case []byte:
-		_ = json.Unmarshal(raw, &ext)
-	case string:
-		_ = json.Unmarshal([]byte(raw), &ext)
-	}
 	return map[string]any{
 		"code": row["code"], "name": row["name"], "fullName": row["full_name"],
 		"templatePath": row["template_path"], "summaryName": row["summary_name"],
-		"extFields": ext, "description": row["description"],
-		"sortOrder": row["sort_order"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
+		"description": row["description"],
+		"sortOrder":   row["sort_order"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
 	}
 }
 
@@ -299,30 +292,22 @@ func (s *ReportNameService) GetReportName(code string) (map[string]any, error) {
 // CreateReportNameInput create 载荷。
 type CreateReportNameInput struct {
 	Code, Name, FullName, TemplatePath, SummaryName string
-	ExtFields                                       []any
 	Description                                     string
 	SortOrder                                       *int32
 }
 
-// CreateReportName 新建（code/name 必填；同 code upsert merge；extFields 缺省 []）。
+// CreateReportName 新建（code/name 必填；同 code upsert merge；ext_fields 已摘除
+// 不再写入）。
 func (s *ReportNameService) CreateReportName(in CreateReportNameInput) (map[string]any, error) {
 	if in.Code == "" || in.Name == "" {
 		return nil, familyerrors.ErrBadRequest("code and name are required")
-	}
-	ext := "[]"
-	if in.ExtFields != nil {
-		b, err := json.Marshal(in.ExtFields)
-		if err != nil {
-			return nil, err
-		}
-		ext = string(b)
 	}
 	now := NowISO()
 	row := map[string]any{
 		"code": in.Code, "name": in.Name,
 		"template_path": strPtrOrNil(in.TemplatePath), "summary_name": strPtrOrNil(in.SummaryName),
-		"ext_fields": ext, "description": strPtrOrNil(in.Description),
-		"sort_order": derefOr(in.SortOrder, 0), "created_at": now, "updated_at": now,
+		"description": strPtrOrNil(in.Description),
+		"sort_order":  derefOr(in.SortOrder, 0), "created_at": now, "updated_at": now,
 	}
 	if in.FullName != "" {
 		row["full_name"] = in.FullName
@@ -339,9 +324,9 @@ func (s *ReportNameService) CreateReportName(in CreateReportNameInput) (map[stri
 	return dtoReportName(row), nil
 }
 
-// UpdateReportName PATCH（truthy 字符串；extFields 非 nil 即写；strict sortOrder）。
+// UpdateReportName PATCH（truthy 字符串；strict sortOrder；ext_fields 已摘除不可写）。
 func (s *ReportNameService) UpdateReportName(code, name, fullName, templatePath,
-	summaryName string, extFields []any, description string, sortOrder *int32) (map[string]any, error) {
+	summaryName string, description string, sortOrder *int32) (map[string]any, error) {
 	if _, err := s.findReportName(code); err != nil {
 		return nil, err
 	}
@@ -353,13 +338,6 @@ func (s *ReportNameService) UpdateReportName(code, name, fullName, templatePath,
 		if v != "" {
 			updates[col] = v
 		}
-	}
-	if extFields != nil {
-		b, err := json.Marshal(extFields)
-		if err != nil {
-			return nil, err
-		}
-		updates["ext_fields"] = string(b)
 	}
 	if sortOrder != nil {
 		updates["sort_order"] = *sortOrder

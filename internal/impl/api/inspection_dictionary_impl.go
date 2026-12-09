@@ -185,12 +185,8 @@ func (s *Server) InspectionDictionaryCreateParameter(w http.ResponseWriter, r *h
 	decodeBodyInto(r, &body)
 	s.dictMut(w, r, func() (map[string]any, error) {
 		in := service.CreateParameterInput{
-			Code: body.Code, Name: body.Name, RawName: body.RawName,
-			CanonicalName: body.CanonicalName, MethodText: body.MethodText,
+			Code: body.Code, Name: body.Name,
 			Unit: body.Unit, SortOrder: body.SortOrder,
-		}
-		if body.Aliases != nil {
-			in.Aliases = *body.Aliases
 		}
 		if body.SourceType != nil {
 			in.SourceType = string(*body.SourceType)
@@ -203,17 +199,12 @@ func (s *Server) InspectionDictionaryUpdateParameter(w http.ResponseWriter, r *h
 	var body genapi.UpdateInspectionParameterRequest
 	decodeBodyInto(r, &body)
 	s.dictMut(w, r, func() (map[string]any, error) {
-		var aliases []string
-		if body.Aliases != nil {
-			aliases = *body.Aliases
-		}
 		var sourceType *string
 		if body.SourceType != nil {
 			st := string(*body.SourceType)
 			sourceType = &st
 		}
-		return s.dictSvc().UpdateParameter(code, body.Name, body.RawName,
-			body.CanonicalName, body.MethodText, aliases, body.Unit,
+		return s.dictSvc().UpdateParameter(code, body.Name, body.Unit,
 			sourceType, body.SortOrder)
 	})
 }

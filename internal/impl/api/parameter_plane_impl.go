@@ -9,6 +9,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	genapi "lab-management-system-go/internal/gen/api"
 	familyerrors "lab-management-system-go/internal/impl/errors"
@@ -23,7 +24,8 @@ func (s *Server) CalculationMethodsListCalculationMethods(w http.ResponseWriter,
 		return
 	}
 	items, err := s.calcSvc().ListCalcMethods(derefStr(p.InspectionObjectCode),
-		derefStr(p.InspectionParameterCode))
+		derefStr(p.InspectionParameterCode),
+		strings.TrimSpace(r.URL.Query().Get("testingStandardCode")))
 	if err != nil {
 		familyerrors.Write(w, err)
 		return
@@ -56,9 +58,7 @@ func (s *Server) CalculationMethodsCreateCalculationMethod(w http.ResponseWriter
 	in := service.CreateCalcMethodInput{
 		InspectionObjectCode:    body.InspectionObjectCode,
 		InspectionParameterCode: body.InspectionParameterCode,
-		TestingStandardCode:     body.TestingStandardCode,
-		ReportNameCode:          body.ReportNameCode,
-		SpecimenCount:           body.SpecimenCount,
+		TestingStandardCode:     derefStr(body.TestingStandardCode),
 		Formula:                 body.Formula,
 		Conditions:              body.Conditions,
 		RoundingRule:            body.RoundingRule,
@@ -87,8 +87,7 @@ func (s *Server) CalculationMethodsUpdateCalculationMethod(w http.ResponseWriter
 		algorithmType = string(*body.AlgorithmType)
 	}
 	dto, err := s.calcSvc().UpdateCalcMethod(inspectionObjectCode, inspectionParameterCode,
-		derefStr(body.TestingStandardCode), derefStr(body.ReportNameCode), algorithmType,
-		body.SpecimenCount, body.SortOrder, body.Formula, body.Conditions,
+		algorithmType, body.SortOrder, body.Formula, body.Conditions,
 		body.RoundingRule, body.Remark)
 	if err != nil {
 		familyerrors.Write(w, err)
@@ -153,7 +152,7 @@ func (s *Server) ParamInterfacesCreateParamInterface(w http.ResponseWriter, r *h
 		return
 	}
 	in := service.CreateParamInterfaceInput{
-		Code: body.Code, ComponentPath: body.ComponentPath,
+		Code: body.Code,
 	}
 	if body.Config != nil {
 		in.Config = *body.Config
@@ -189,8 +188,7 @@ func (s *Server) ParamInterfacesUpdateParamInterface(w http.ResponseWriter, r *h
 	if body.Config != nil {
 		cfg = *body.Config
 	}
-	dto, err := s.piSvc().UpdateParamInterface(code, name, derefStr(body.ComponentPath), description,
-		body.IsOfficial, body.SortOrder, cfg)
+	dto, err := s.piSvc().UpdateParamInterface(code, name, description, cfg)
 	if err != nil {
 		familyerrors.Write(w, err)
 		return
@@ -211,18 +209,25 @@ func (s *Server) ParamInterfacesDeleteParamInterface(w http.ResponseWriter, r *h
 
 // ---- M06.F08.I06 / M06.F03.I07 parameter ↔ param-interface junction ----
 
+// linkBody link 请求体（契约 4 键：parameter/paramInterface 必填 + reportName/
+// inspectionStandard 可空）。gen 层 ParamInterfaceLink 仍是旧契约（无
+// inspectionStandardCode、多 config）——gen-shared 再生挂账（账 item ⑨）另批，
+// 此处先按 fresh 契约局部解码。
+type linkBody struct {
+	InspectionParameterCode string  `json:"inspectionParameterCode"`
+	ParamInterfaceCode      string  `json:"paramInterfaceCode"`
+	ReportNameCode          *string `json:"reportNameCode,omitempty"`
+	InspectionStandardCode  *string `json:"inspectionStandardCode,omitempty"`
+}
+
 func (s *Server) ParamInterfacesLinkParamInterface(w http.ResponseWriter, r *http.Request) {
-	var body genapi.ParamInterfaceLink
+	var body linkBody
 	decodeBodyInto(r, &body)
 	if _, ok := s.authenticated(w, r); !ok {
 		return
 	}
-	var cfg map[string]any
-	if body.Config != nil {
-		cfg = *body.Config
-	}
 	if err := s.piSvc().LinkParamInterface(body.InspectionParameterCode,
-		body.ParamInterfaceCode, body.ReportNameCode, cfg); err != nil {
+		body.ParamInterfaceCode, body.ReportNameCode, body.InspectionStandardCode); err != nil {
 		familyerrors.Write(w, err)
 		return
 	}
@@ -353,12 +358,11 @@ func (s *Server) TechnicalRequirementsUpdateTechnicalRequirement(w http.Response
 		return
 	}
 	in := service.UpdateTechReqInput{
-		Conditions: body.Conditions, TargetValue: body.TargetValue,
-		Expression: body.Expression, Unit: body.Unit,
+		TargetValue: body.TargetValue,
+		Expression:  body.Expression, Unit: body.Unit,
 		MinValue: body.MinValue, MaxValue: body.MaxValue, SourcePage: body.SourcePage,
 		Clause: body.Clause, SourceHash: body.SourceHash,
-		Brand: body.Brand, Model: body.Model, Grade: body.Grade,
-		Spec: body.Spec, Sieve: body.Sieve, Remark: body.Remark, SortOrder: body.SortOrder,
+		Remark: body.Remark, SortOrder: body.SortOrder,
 	}
 	if body.ValueType != nil {
 		in.ValueType = strPtrVal(string(*body.ValueType))

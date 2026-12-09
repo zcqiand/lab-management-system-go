@@ -132,6 +132,17 @@ func TestObjectCycle(t *testing.T) {
 	if created["isOptionalForQualification"] != false || created["isOfficial"] != true {
 		t.Fatalf("create 默认值不符: %v", created)
 	}
+	// 0007 对象↔专项链表：create 只校验必填、不落列——DTO 不携带
+	if _, has := created["inspectionSpecialtyCode"]; has {
+		t.Fatalf("DTO 不应携带 inspectionSpecialtyCode（链表承接）: %v", created)
+	}
+
+	// 专项过滤前先走链表 link（对象表无专项列，list 过滤走 junction）
+	rec = doJSON(t, s, "POST", "/api/inspection/links/specialty-object", map[string]any{
+		"inspectionSpecialtyCode": spCode, "inspectionObjectCode": "obj-" + suffix}, hdr)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("specialty-object link 期望 204，得 %d: %s", rec.Code, rec.Body.String())
+	}
 
 	// list：专项过滤 + keyword
 	rec = doReq(t, s, "GET",
@@ -157,8 +168,9 @@ func TestObjectCycle(t *testing.T) {
 	}
 }
 
-// TestParameterCycle 参数四件套：rawName/canonicalName 缺省 = name、aliases
-// 缺省 []、sourceType 缺省 official；sourceType 过滤；aliases 整体替换。
+// TestParameterCycle 参数四件套：rawName/canonicalName/aliases 已随 shared
+// migration 0013 摘列（DTO 不携带三键——rails 同名用例镜像）；sourceType 缺省
+// official；sourceType 过滤。
 // fn: M06.F03.I01
 // fn: M06.F03.I02
 // fn: M06.F03.I03
@@ -174,12 +186,18 @@ func TestParameterCycle(t *testing.T) {
 		t.Fatalf("create 期望 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
 	created := jsonBody(t, rec)
-	if created["rawName"] != "参数甲" || created["canonicalName"] != "参数甲" ||
-		created["sourceType"] != "official" {
-		t.Fatalf("create 缺省派生不符: %v", created)
+	// 0013 摘列后 DTO 不携带三键（rawName/canonicalName/aliases）
+	if _, ok := created["rawName"]; ok {
+		t.Fatalf("rawName 应已摘列: %v", created)
 	}
-	if aliases, ok := created["aliases"].([]any); !ok || len(aliases) != 0 {
-		t.Fatalf("aliases 缺省应 []: %v", created["aliases"])
+	if _, ok := created["canonicalName"]; ok {
+		t.Fatalf("canonicalName 应已摘列: %v", created)
+	}
+	if _, ok := created["aliases"]; ok {
+		t.Fatalf("aliases 应已摘列: %v", created)
+	}
+	if created["sourceType"] != "official" {
+		t.Fatalf("sourceType 缺省应 official: %v", created)
 	}
 
 	// list：sourceType 过滤（自定义的不在此列）
@@ -192,16 +210,14 @@ func TestParameterCycle(t *testing.T) {
 		t.Fatalf("keyword 应命中 1 条，得 %d", got)
 	}
 
-	// update：aliases 传则整体替换；methodText 可补
+	// update：name PATCH（truthy）
 	rec = doJSON(t, s, "PUT", "/api/inspection/parameters/prm-"+suffix, map[string]any{
-		"aliases": []string{"alias-a", "alias-b"}, "methodText": "称重法"}, hdr)
+		"name": "参数甲改"}, hdr)
 	if rec.Code != 200 {
 		t.Fatalf("update 期望 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
-	updated := jsonBody(t, rec)
-	aliases := updated["aliases"].([]any)
-	if len(aliases) != 2 || aliases[0] != "alias-a" || updated["methodText"] != "称重法" {
-		t.Fatalf("aliases 替换不符: %v", updated)
+	if updated := jsonBody(t, rec); updated["name"] != "参数甲改" {
+		t.Fatalf("update name 不符: %v", updated)
 	}
 	// delete
 	rec = doReq(t, s, "DELETE", "/api/inspection/parameters/prm-"+suffix, "", hdr)

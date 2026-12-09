@@ -4,6 +4,29 @@
 
 ## [Unreleased]
 
+- fix(consumer-stale): 八波 shared 摘列镜像回放——rails 正典对齐（2026-12-09 --all 真红修复批，
+  laravel ffd4dba 同批先行）：
+  ① 0013 参数三键摘列 + 0007 对象↔专项链表（Objects 去 inspection_specialty_code 列写读，
+  list 过滤/specialtyOf 走 junction；dto 改方法注入）+ ReportNames 去 ext_fields（0007）；
+  ② 2026-11-09 六裁定：Catalog 全域去 tenant（DTO tenantId 恒 null → normalize 摘键）+
+  TechnicalRequirement 平台级无租户；
+  ③ 0002/0004 参数接口：create 必填仅 code、version 服务端常量 1、DTO 去
+  componentPath/sortOrder/isOfficial、list 排序 code asc；link 契约 4 键（去 config、补
+  inspection_standard_code——gen 层 ParamInterfaceLink 仍旧契约，handler 局部 struct 解码，
+  gen-shared 再生挂账账 item ⑨ 另批）；
+  ④ V018 计算方法三键 PK：create 必填 testingStandardCode（400 禁兜底）、撞三键 400 禁
+  merge、get=族首行 testing_standard_code ASC、delete=删整族、list 三过滤、DTO 去
+  reportNameCode/specimenCount（0011/0012）；
+  ⑤ V020/0016 techreq 九列复合 PK：变体族 where 补 conditions=''（0016 第 4 键）、
+  create 六变体 nil 归一 ''、update PK 列（六变体）出列；
+  ⑥ 0008 样品摘列：samples 去 curing_condition/age（DTO/create/update 三处）；
+  ⑦ 0002 test_records 去 requirement_code（requirement 收纯文本）+ ext 契约响应必带
+  （ADR-0056，create 未传落 {}——gen 层请求缺 ext 同局部 struct 解码）；
+  ⑧ summary todayTestCount time.Time 修复：created_at 是 timestamptz，gorm 读回
+  time.Time 而 strVal 只认 string → 恒 0——镜像 rails `.to_s` UTC 前缀判定。
+  Tests 对应镜像 rails 集成用例（全量 `go test ./...` 绿）；gate L0-L5 EXIT=0。
+  同批兄弟仓：lab-laravel ffd4dba（五波）、rails 本批正典无需改。
+
 - fix(deploy): deploy 脚本 CORS 补 lab-angular origin（2026-12-07 lab-angular prod 上线 CORS
   勘误批镜像，rails 392077b / springboot 8fb205e 同批）——三处：bootstrap printf 缺省值 +
   append_if_missing 缺省值 + **安装 origin 级 reconcile loop**（rails 正典形状：存量 go.env
