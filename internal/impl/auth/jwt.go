@@ -80,7 +80,9 @@ func Encode(payload map[string]any) (string, error) {
 
 // Verify 验签 HS256：结构三段、header alg 恒等 HS256（alg 混淆拒）、签名 HMAC 比对、
 // exp/iss 全验；**不读 aud**（lab 分叉）。任一不过返回带语义的错误（上层统一转 401）。
-func Verify(token string) (map[string]any, error) {
+// 1.B⑯② 增 ignoreExpiration 可变参——跳过 exp 检查（其余照验），refresh 头链
+// 消费过期 access 的 tenant_id claim 用；陈旧/异签/伪造仍被拒。
+func Verify(token string, ignoreExpiration ...bool) (map[string]any, error) {
 	key, issuer, _, err := jwtEnv()
 	if err != nil {
 		return nil, err
@@ -114,8 +116,10 @@ func Verify(token string) (map[string]any, error) {
 	if err := json.Unmarshal(payloadRaw, &claims); err != nil {
 		return nil, fmt.Errorf("payload 解析失败: %w", err)
 	}
-	if exp, ok := numField(claims, "exp"); ok && time.Now().Unix() >= int64(exp) {
-		return nil, errors.New("token 已过期")
+	if len(ignoreExpiration) == 0 || !ignoreExpiration[0] {
+		if exp, ok := numField(claims, "exp"); ok && time.Now().Unix() >= int64(exp) {
+			return nil, errors.New("token 已过期")
+		}
 	}
 	if iss, _ := claims["iss"].(string); iss != issuer {
 		return nil, fmt.Errorf("iss %q 不符", iss)

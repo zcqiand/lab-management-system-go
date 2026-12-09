@@ -121,7 +121,10 @@ func (s *Server) AuthRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 	var body genapi.AuthRefreshJSONRequestBody
 	decodeBody(r, &body)
-	sess, err := s.Auth.Refresh(r.Context(), body.RefreshToken)
+	// 1.B⑯②：Authorization 头透传（保留链①头链 claim 源）。go 的 refresh handler
+	// 只做 nil 防御不做 guard 校验，头不被中间件层吃掉——无 springboot
+	// BearerTokenResolver 特有件。
+	sess, err := s.Auth.Refresh(r.Context(), body.RefreshToken, r.Header.Get("Authorization"))
 	if err != nil {
 		familyerrors.Write(w, err)
 		return

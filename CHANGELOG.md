@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+- fix(auth+summary): **1.B⑯ 三缺陷批② refresh 租户保留链（2026-12-10，六仓回放收官仓，
+  nextjs 6517279 / rails c2e263b / fastapi 03aad82 / springboot 060d87a / aspnetcore 1844e5c /
+  laravel f6e5d88 镜像）+ todayTestCount test_start_date 桶时区窗翻案**——
+  ①保留链：修前 RT 不嵌 tenant_id（`IssueRefresh` 两参，claim 恒缺）+ refresh 只读 RT
+  claim 且无快照校验——每次刷新静默重置（switch-tenant 已选租户被冲掉）。四面修复：
+  `IssueRefresh` 增 tenantID 可变参（非空嵌 RT claim，两参旧形存量兼容）+ `Verify`/`VerifyTyp`
+  增 ignoreExpiration 可变参（exp 检查包裹跳过，签名/iss/typ 仍验）+ `AuthService.Refresh`
+  增 authzHeader 参（`retainedTenant`：链①头链 access claim ignoreExpiration 验签，陈旧/
+  异签/伪造静默跳过 → 链②RT claim；`refreshCurrent` 在 `hydrateAndSession` 非 callback
+  分支做链③快照校验 ∉ 弃用落首租户，空快照 claim 仍生效，无 claim 落首租户=④兜底）+
+  `session()` 发 RT 即嵌已选租户（login/callback/switch/refresh 全路径）；controller
+  `Authorization` 头透传（go refresh handler 只做 nil 防御不做 guard 校验，头不被中间件层
+  吃掉——无 springboot BearerTokenResolver 特有件）。②summary：`todayTestCount` 比较基准
+  与渲染同钟——created_at 存 UTC 配 UTC 今日（原已正确），test_start_date 业务日历日改配
+  本机今日；修前两串都配 UTC，+0800 机器 00:00-08:00 窗内 test_start_date=本机今日的单必漏计
+  （窗内红例 `TestSummaryTodayTestCountTestStartDateLocalCalendarDay` 窗内实红目击
+  before=1→after=0 在册）。TDD：signer 合并例 + 保留链三例编译红目击（variadic 未支持
+  too many arguments）→ 整门 L0-L5 exit 0（含既有 refresh/me/sso 例零回归）。
+
 - fix(consumer-stale): 八波 shared 摘列镜像回放——rails 正典对齐（2026-12-09 --all 真红修复批，
   laravel ffd4dba 同批先行）：
   ① 0013 参数三键摘列 + 0007 对象↔专项链表（Objects 去 inspection_specialty_code 列写读，

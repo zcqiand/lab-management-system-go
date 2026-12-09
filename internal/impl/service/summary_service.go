@@ -122,9 +122,13 @@ func (s *SummaryService) DashboardStats(tenantID string) (map[string]any, error)
 		return n
 	}
 	hasReportCode := func(r map[string]any) bool { return r["report_code"] != nil }
-	today := time.Now().UTC().Format("2006-01-02")
+	todayUtc := time.Now().UTC().Format("2006-01-02")
+	todayLocal := time.Now().Format("2006-01-02")
 	// created_at 是 timestamptz，gorm 读回 time.Time——镜像 rails `.to_s` 的
-	// 字符串前缀判定（「今天」与戳同钟取 UTC，2026-10-21 SummaryApiTest 同坑）
+	// 字符串前缀判定（「今天」与戳同钟取 UTC，2026-10-21 SummaryApiTest 同坑）。
+	// 1.B⑯② 时区窗翻案：created_at 存 UTC 配 UTC 今日，test_start_date 是用户录入
+	// 的业务日历日配本机今日——修前两串都配 UTC，+0800 机器 00:00-08:00 窗内
+	// test_start_date=本机今日的单必漏计（rails/laravel/aspnetcore 同族）。
 	dateStr := func(v any) string {
 		switch t := v.(type) {
 		case string:
@@ -135,8 +139,8 @@ func (s *SummaryService) DashboardStats(tenantID string) (map[string]any, error)
 		return ""
 	}
 	todayTest := countIf(func(r map[string]any) bool {
-		return strings.HasPrefix(dateStr(r["created_at"]), today) ||
-			strings.HasPrefix(dateStr(r["test_start_date"]), today)
+		return strings.HasPrefix(dateStr(r["created_at"]), todayUtc) ||
+			strings.HasPrefix(dateStr(r["test_start_date"]), todayLocal)
 	})
 	rates, err := s.qualifiedRateByMaterial(rows)
 	if err != nil {

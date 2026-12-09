@@ -81,33 +81,40 @@ func (TokenService) IssueAccess(userID, tenantID string) (string, error) {
 	return signClaims(e.key, claims)
 }
 
-// IssueRefresh 签发 refresh token（内嵌 saas_refresh_token，rotate-once 载体）。
-func (TokenService) IssueRefresh(userID, saasRefreshToken string) (string, error) {
+// IssueRefresh 签发 refresh token（内嵌 saas_refresh_token，rotate-once 载体；
+// 1.B⑯② 增 tenantID 可变参——非空嵌 tenant_id claim，刷新链保留已选租户用，
+// 两参旧形不嵌存量兼容）。
+func (TokenService) IssueRefresh(userID, saasRefreshToken string, tenantID ...string) (string, error) {
 	e, err := tokenEnvRead()
 	if err != nil {
 		return "", err
 	}
 	now := time.Now().Unix()
-	return signClaims(e.key, map[string]any{
+	claims := map[string]any{
 		"sub": userID, "saas_refresh_token": saasRefreshToken,
 		"iat": now, "exp": now + e.refreshTTL, "typ": TypRefresh, "iss": e.issuer,
-	})
+	}
+	if len(tenantID) > 0 && tenantID[0] != "" {
+		claims["tenant_id"] = tenantID[0]
+	}
+	return signClaims(e.key, claims)
 }
 
-// VerifyTyp 验签 + exp/iss/typ 校验（无效返回错误，上层统一转 401）。
-func (TokenService) VerifyTyp(token, wantTyp string) (map[string]any, error) {
-	e, err := tokenEnvRead()
+// VerifyTyp 验签 + exp/iss/typ 校验（无效返回错误，上层统一转 401；
+// 1.B⑯② 增 ignoreExpiration 可变参——跳过 exp 检查但签名/iss/typ 仍验，
+// refresh 头链消费过期 access 的 tenant_id claim 用）。
+func (TokenService) VerifyTyp(token, wantTyp string, ignoreExpiration ...bool) (map[string]any, error) {
+	_, err := tokenEnvRead()
 	if err != nil {
 		return nil, err
 	}
-	claims, err := Verify(token)
+	claims, err := Verify(token, ignoreExpiration...)
 	if err != nil {
 		return nil, err
 	}
 	if claims["typ"] != wantTyp {
 		return nil, fmt.Errorf("unexpected typ: %v", claims["typ"])
 	}
-	_ = e
 	return claims, nil
 }
 

@@ -455,6 +455,40 @@ func TestSummaryDashboard(t *testing.T) {
 	}
 }
 
+// TestSummaryTodayTestCountTestStartDateLocalCalendarDay 1.B⑯ 批顺带核查
+// （rails/fastapi/springboot/aspnetcore/laravel 时区窗翻案同族）：test_start_date
+// 是用户录入的业务日历日，比较基准必须本机今日；created_at 存 UTC → 配 UTC 今日。
+// 修前两串都配 UTC 今日——+0800 机器 00:00-08:00 窗内 test_start_date=本机今日的
+// 单必漏计。fixture：created_at 刻意拨昨日 UTC、test_start_date 本机今日——窗内红、
+// 窗外绿（rails 先例，窗口敏感例在册）。
+// fn: M05.F01.I03
+func TestSummaryTodayTestCountTestStartDateLocalCalendarDay(t *testing.T) {
+	s := dictServer(t)
+	hdr := dictHdr(t)
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	id, _ := mustCreateReceipt(t, s, hdr, suffix)
+
+	rec := doReq(t, s, "GET", "/api/summary/stats", "", hdr)
+	if rec.Code != 200 {
+		t.Fatalf("stats 期望 200，得 %d: %s", rec.Code, rec.Body.String())
+	}
+	before := jsonBody(t, rec)["todayTestCount"].(float64)
+
+	// 直拨行：created_at 昨日 UTC + test_start_date 本机今日
+	if err := s.DB.Table("sample_receipts").Where("id = ?", id).Updates(map[string]any{
+		"created_at":      time.Now().UTC().Add(-24 * time.Hour),
+		"test_start_date": time.Now().Format("2006-01-02"),
+	}).Error; err != nil {
+		t.Fatalf("拨行失败: %v", err)
+	}
+
+	rec = doReq(t, s, "GET", "/api/summary/stats", "", hdr)
+	after := jsonBody(t, rec)["todayTestCount"].(float64)
+	if after != before {
+		t.Fatalf("created_at 昨日 UTC + test_start_date 本机今日的单必须仍计入 todayTestCount（本机日历日桶）: before=%v after=%v", before, after)
+	}
+}
+
 // TestFrontendBindSnapshot 生成器 DTO 占位端点：挂认证，登录后 404。
 // fn: M03.F01.I02
 func TestFrontendBindSnapshot(t *testing.T) {

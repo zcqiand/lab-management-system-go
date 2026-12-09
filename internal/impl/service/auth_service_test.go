@@ -8,10 +8,14 @@ package service
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	stderrors "errors"
 	"strings"
 	"testing"
+	"time"
 
 	"lab-management-system-go/internal/impl/auth"
 	"lab-management-system-go/internal/impl/errors"
@@ -299,7 +303,7 @@ func TestRefreshRotateOnce(t *testing.T) {
 	}
 	svc.dir.SetSaasRefreshToken("saas-1", "saas-rt")
 
-	sess, err := svc.Refresh(context.Background(), old)
+	sess, err := svc.Refresh(context.Background(), old, "")
 	if err != nil {
 		t.Fatalf("refresh 不应错: %v", err)
 	}
@@ -319,7 +323,7 @@ func TestRefreshRotateOnce(t *testing.T) {
 		t.Fatalf("typ 应 access: %v", claims)
 	}
 	// 重放旧 lab refresh token：内嵌旧 saas rt，saas 拒 → 401
-	_, err = svc.Refresh(context.Background(), old)
+	_, err = svc.Refresh(context.Background(), old, "")
 	e := asE(t, err)
 	if e.Status != 401 || e.Code != "INVALID_CREDENTIALS" {
 		t.Fatalf("旧 refresh 重放应 401: %+v", e)
@@ -335,7 +339,7 @@ func TestRefreshMissingClaim(t *testing.T) {
 	if err != nil {
 		t.Fatalf("签发失败: %v", err)
 	}
-	_, err = svc.Refresh(context.Background(), token)
+	_, err = svc.Refresh(context.Background(), token, "")
 	if e := asE(t, err); e.Status != 401 {
 		t.Fatalf("缺 saas claim 应 401: %+v", e)
 	}
@@ -347,7 +351,7 @@ func TestRefreshGarbage(t *testing.T) {
 	setJWTEnv(t)
 	svc := newTestService(okLoginFake(t))
 	for _, bad := range []string{"", "not-a-jwt"} {
-		if _, err := svc.Refresh(context.Background(), bad); err == nil {
+		if _, err := svc.Refresh(context.Background(), bad, ""); err == nil {
 			t.Fatalf("非法 refresh %q 应报错", bad)
 		}
 	}
@@ -364,9 +368,101 @@ func TestRefreshSaasDown(t *testing.T) {
 	}
 	svc := newTestService(fake)
 	token, _ := svc.tokens.IssueRefresh("saas-1", "saas-rt")
-	_, err := svc.Refresh(context.Background(), token)
+	_, err := svc.Refresh(context.Background(), token, "")
 	if e := asE(t, err); e.Status != 502 || e.Code != "SAAS_UPSTREAM_ERROR" {
 		t.Fatalf("refresh 链 saas 不可达应 502 SAAS_UPSTREAM_ERROR: %+v", e)
+	}
+}
+
+// ---- 1.B⑯② refresh 租户保留链（nextjs 6517279 / rails / fastapi / springboot /
+// aspnetcore / laravel 镜像，M01.F05.I04） ----
+
+// expiredAccessToken 手工签过期 access（HS256 同 key）——头链消费 tenant_id claim 用。
+func expiredAccessToken(t *testing.T, tenantID string) string {
+	t.Helper()
+	header, err := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT"})
+	if err != nil {
+		t.Fatalf("header: %v", err)
+	}
+	payload, err := json.Marshal(map[string]any{
+		"sub": "saas-1", "tenant_id": tenantID, "typ": "access",
+		"iss": "lab-management-system", "iat": time.Now().Add(-2 * time.Hour).Unix(),
+		"exp": time.Now().Add(-time.Hour).Unix()})
+	if err != nil {
+		t.Fatalf("payload: %v", err)
+	}
+	b64 := func(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
+	signingInput := b64(header) + "." + b64(payload)
+	mac := hmac.New(sha256.New, []byte("test-signing-key-32-bytes-long!!"))
+	mac.Write([]byte(signingInput))
+	return signingInput + "." + b64(mac.Sum(nil))
+}
+
+// TestRefreshLoginRtEmbedsSelectedTenant ④面：login 签发 RT 即嵌已选租户
+// （login current 经 tenant_key 解析=city-lab），后续刷新才有 claim 可读。
+// fn: M01.F05.I04
+func TestRefreshLoginRtEmbedsSelectedTenant(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	sess, err := svc.Login(context.Background(), "alice", "dev123456")
+	if err != nil {
+		t.Fatalf("login 不应错: %v", err)
+	}
+	claims, err := svc.tokens.VerifyTyp(str(sess, "refreshToken"), auth.TypRefresh)
+	if err != nil {
+		t.Fatalf("RT 应可验: %v", err)
+	}
+	if claims["tenant_id"] != "city-lab" {
+		t.Fatalf("RT 应嵌已选租户 city-lab，得 %v", claims["tenant_id"])
+	}
+}
+
+// TestRefreshPrefersAuthorizationHeaderClaim ①面：Authorization 头（过期 access，
+// ignoreExpiration 验签）claim 优先于 RT claim。
+// fn: M01.F05.I04
+func TestRefreshPrefersAuthorizationHeaderClaim(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	// RT 嵌幽灵租户 claim；头链 claim=city-lab（快照首租户，链③保得住）
+	ghost, err := svc.tokens.IssueRefresh("saas-1", "saas-rt", "TENANT-999")
+	if err != nil {
+		t.Fatalf("预置 refresh 签发失败: %v", err)
+	}
+	svc.dir.SetSaasRefreshToken("saas-1", "saas-rt")
+	sess, err := svc.Refresh(context.Background(), ghost, "Bearer "+expiredAccessToken(t, "city-lab"))
+	if err != nil {
+		t.Fatalf("refresh 不应错: %v", err)
+	}
+	claims, err := auth.Verify(str(sess, "token"))
+	if err != nil {
+		t.Fatalf("新 access 应可验: %v", err)
+	}
+	if claims["tenant_id"] != "city-lab" {
+		t.Fatalf("头链 claim 应优先，得 %v", claims["tenant_id"])
+	}
+}
+
+// TestRefreshGhostClaimFallsBackToSnapshotFirst ③面：无头链时 RT 幽灵 claim ∉
+// membership 快照 → 弃用落快照首租户。
+// fn: M01.F05.I04
+func TestRefreshGhostClaimFallsBackToSnapshotFirst(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	ghost, err := svc.tokens.IssueRefresh("saas-1", "saas-rt", "TENANT-999")
+	if err != nil {
+		t.Fatalf("预置 refresh 签发失败: %v", err)
+	}
+	svc.dir.SetSaasRefreshToken("saas-1", "saas-rt")
+	sess, err := svc.Refresh(context.Background(), ghost, "")
+	if err != nil {
+		t.Fatalf("refresh 不应错: %v", err)
+	}
+	claims, err := auth.Verify(str(sess, "token"))
+	if err != nil {
+		t.Fatalf("新 access 应可验: %v", err)
+	}
+	if claims["tenant_id"] != "city-lab" {
+		t.Fatalf("幽灵 claim 应弃用落快照首租户 city-lab，得 %v", claims["tenant_id"])
 	}
 }
 
@@ -670,7 +766,7 @@ func TestRefreshHydrateSaasDown502(t *testing.T) {
 	}
 	svc := newTestService(fake)
 	token, _ := svc.tokens.IssueRefresh("saas-1", "saas-rt")
-	_, err := svc.Refresh(context.Background(), token)
+	_, err := svc.Refresh(context.Background(), token, "")
 	if e := asE(t, err); e.Status != 502 || e.Code != "SAAS_UPSTREAM_ERROR" {
 		t.Fatalf("水合阶段 saas 不可达应 502: %+v", e)
 	}
@@ -686,7 +782,7 @@ func TestRefreshHydrateWhoamiUnauthorized401(t *testing.T) {
 	}
 	svc := newTestService(fake)
 	token, _ := svc.tokens.IssueRefresh("saas-1", "saas-rt")
-	_, err := svc.Refresh(context.Background(), token)
+	_, err := svc.Refresh(context.Background(), token, "")
 	if e := asE(t, err); e.Status != 401 {
 		t.Fatalf("水合阶段 saas 401 应映射 401: %+v", e)
 	}

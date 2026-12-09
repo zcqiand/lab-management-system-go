@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"strings"
 
 	"lab-management-system-go/internal/impl/auth"
 	familyerrors "lab-management-system-go/internal/impl/errors"
@@ -109,8 +110,11 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (map
 }
 
 // Refresh 刷新 token（M01.F05.I04）：lab refresh 验签 → 内嵌 saas rt 续 → 水合会话。
+// 1.B⑯② 租户保留链（nextjs 6517279 镜像）：修前只读 RT claim，每次刷新静默重置
+// 回快照首租户（switch-tenant 已选租户被冲掉）；现走 ①Authorization 头 access
+// claim（过期亦可，ignoreExpiration 验签）→ ②RT claim → ③快照校验 ∉ 弃用落首租户。
 // saas 4xx → 401；saas 不可达 → 502 SAAS_UPSTREAM_ERROR（与登录链 SAAS_UNAVAILABLE 分叉）。
-func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (map[string]any, error) {
+func (s *AuthService) Refresh(ctx context.Context, refreshToken, authzHeader string) (map[string]any, error) {
 	if refreshToken == "" {
 		return nil, familyerrors.ErrInvalidCredentials()
 	}
@@ -133,13 +137,48 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (map[str
 			return nil, err
 		}
 	}
-	// refresh 路径 claim 原样透传（claim 已是签发时点的 key）；水合阶段 saas 错误
+	// refresh 路径经保留链裁决（头链 claim 优先，快照校验在水合段）；水合阶段 saas 错误
 	// 与 Token 阶段同款分流（final review Important#3：sentinel 原样上抛会落 500）
-	out, err := s.hydrateAndSession(ctx, strVal(claims["tenant_id"]), t, false)
+	out, err := s.hydrateAndSession(ctx, s.retainedTenant(claims, authzHeader), t, false)
 	if err != nil {
 		return nil, s.mapSaasErr(err, familyerrors.ErrInvalidCredentials())
 	}
 	return out, nil
+}
+
+// retainedTenant 保留链①②裁决（1.B⑯②）：Authorization 头带 Bearer 时取其 access
+// claim（过期亦可——ignoreExpiration 验签，签名/iss/typ 仍验；陈旧/异签/伪造静默
+// 跳过），头链无效或缺席落②RT claim。
+func (s *AuthService) retainedTenant(rtClaims map[string]any, authzHeader string) string {
+	if strings.HasPrefix(authzHeader, "Bearer ") {
+		if claims, err := auth.Verify(trimSpace(authzHeader[len("Bearer "):]), true); err == nil {
+			return strVal(claims["tenant_id"])
+		}
+	}
+	return strVal(rtClaims["tenant_id"])
+}
+
+// refreshCurrent 保留链③快照校验（1.B⑯②）：claim ∉ membership 快照 → 弃用落
+// 首租户；空快照 claim 仍生效；无 claim 落首租户（④兜底，canonical 同形）。
+func refreshCurrent(retained string, tenants []map[string]any) string {
+	inSnapshot := func(tid string) bool {
+		for _, t := range tenants {
+			if t["tenant_id"].(string) == tid {
+				return true
+			}
+		}
+		return false
+	}
+	if retained != "" {
+		if len(tenants) > 0 && !inSnapshot(retained) {
+			return tenants[0]["tenant_id"].(string)
+		}
+		return retained
+	}
+	if len(tenants) > 0 {
+		return tenants[0]["tenant_id"].(string)
+	}
+	return retained
 }
 
 // mapSaasErr saas sentinel → 家族错误形状（InvalidGrant/UnauthorizedClient→401、
@@ -294,6 +333,9 @@ func (s *AuthService) hydrateAndSession(ctx context.Context, tenantID string, t 
 	current := tenantID
 	if callback {
 		current = resolveTenantKey(strVal(saasUser["currentTenantId"]), nameBy)
+	} else {
+		// refresh 路径：保留链③快照校验（claim ∉ 快照弃用落首租户）
+		current = refreshCurrent(current, tenants)
 	}
 	return s.session(labUser, current, tenants, t.RefreshToken)
 }
@@ -326,7 +368,9 @@ func (s *AuthService) session(user *auth.CurrentUser, tenantID string, tenants [
 	if saasRefreshToken == "" {
 		saasRefreshToken = "dev-placeholder"
 	}
-	refreshToken, err := s.tokens.IssueRefresh(user.ID, saasRefreshToken)
+	// 1.B⑯②④：发 RT 即嵌已选租户（login/callback/switch/refresh 全路径经此），
+	// 下轮刷新才有 claim 可保留
+	refreshToken, err := s.tokens.IssueRefresh(user.ID, saasRefreshToken, tenantID)
 	if err != nil {
 		return nil, err
 	}

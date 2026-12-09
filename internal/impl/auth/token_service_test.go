@@ -71,6 +71,53 @@ func TestIssueRefreshEmbedsSaasRefresh(t *testing.T) {
 	}
 }
 
+// TestIssueRefreshTenantOverloadAndVerifyIgnoreExpiration 1.B⑯② signer 面
+// （nextjs 6517279 / rails / fastapi / springboot / aspnetcore / laravel 镜像）：
+// 三参 IssueRefresh 嵌 tenant_id claim（两参旧形不嵌，存量兼容）；VerifyTyp
+// ignoreExpiration 变参跳过 exp 检查（签名/iss/typ 仍验）——refresh 头链消费
+// 过期 access 的 tenant_id claim 用。
+// fn: M01.F05.I04
+func TestIssueRefreshTenantOverloadAndVerifyIgnoreExpiration(t *testing.T) {
+	withTokenEnv(t)
+	svc := &TokenService{}
+	withTenant, err := svc.IssueRefresh("u1", "saas-rt-1", "TENANT-001")
+	if err != nil {
+		t.Fatalf("issue refresh: %v", err)
+	}
+	claims, err := svc.VerifyTyp(withTenant, TypRefresh)
+	if err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	if claims["tenant_id"] != "TENANT-001" {
+		t.Fatalf("三参 IssueRefresh 应嵌 tenant_id: %v", claims)
+	}
+	bare, _ := svc.IssueRefresh("u1", "saas-rt-1")
+	bareClaims, err := svc.VerifyTyp(bare, TypRefresh)
+	if err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	if _, has := bareClaims["tenant_id"]; has {
+		t.Fatalf("两参 IssueRefresh 不得出 tenant_id claim: %v", bareClaims)
+	}
+
+	// 过期 access：默认 verify 拒；ignoreExpiration=true 返回 claims
+	expired := sign("test-signing-key-0123456789abcdef",
+		map[string]any{"alg": "HS256", "typ": "JWT"},
+		map[string]any{"sub": "u1", "tenant_id": "TENANT-001", "typ": TypAccess,
+			"iss": "lab-management-system", "iat": time.Now().Add(-2 * time.Hour).Unix(),
+			"exp": time.Now().Add(-time.Hour).Unix()})
+	if _, err := svc.VerifyTyp(expired, TypAccess); err == nil {
+		t.Fatal("过期 access 默认 verify 必须拒")
+	}
+	skipClaims, err := svc.VerifyTyp(expired, TypAccess, true)
+	if err != nil {
+		t.Fatalf("ignoreExpiration 应跳过 exp 检查: %v", err)
+	}
+	if skipClaims["tenant_id"] != "TENANT-001" {
+		t.Fatalf("ignoreExpiration 应返回 claims: %v", skipClaims)
+	}
+}
+
 func TestVerifyTypMismatchRejected(t *testing.T) {
 	withTokenEnv(t)
 	svc := &TokenService{}
