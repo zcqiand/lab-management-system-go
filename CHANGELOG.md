@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+- fix(ci): Schema bootstrap 摘 `0001_early_quasimodo.sql` 死行（2026-12-10 shared
+  全量 re-baseline 4bd07fc 随批）——该文件在 shared master 已不存在（404），curl -f
+  失败被 psql 管道尾吞成长期静默单件态（只应用 0000）；re-baseline 后 drizzle/ 仅剩
+  单件 0000_target_ddl.sql（已追上 0002-0016 全部形态），本仓 CI 建库快照过旧挂账
+  #13（parameter create 500×8）随 shared 刷新解挂。
+
 - fix(auth+summary): **1.B⑯ 三缺陷批② refresh 租户保留链（2026-12-10，六仓回放收官仓，
   nextjs 6517279 / rails c2e263b / fastapi 03aad82 / springboot 060d87a / aspnetcore 1844e5c /
   laravel f6e5d88 镜像）+ todayTestCount test_start_date 桶时区窗翻案**——
