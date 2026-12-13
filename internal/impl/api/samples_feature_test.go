@@ -21,16 +21,27 @@ import (
 	"lab-management-system-go/internal/impl/service"
 )
 
+// seedParameterRow raw SQL 直插 inspection_parameters 父行（REQ-2026-044 批②
+// ADR-0061：InspectionParameter 域随摘面退役，test_records FK 父表仍在库——
+// fastapi/laravel 批②同款形状）。
+func seedParameterRow(t *testing.T, s *Server, code string) {
+	t.Helper()
+	now := time.Now().UTC().Format("2006-01-02T15:04:05+00:00")
+	if err := s.DB.Exec(
+		`INSERT INTO inspection_parameters (code, name, sort_order, created_at, updated_at)
+		 VALUES (?, ?, 0, ?, ?) ON CONFLICT (code) DO NOTHING`,
+		code, "参数-"+code, now, now).Error; err != nil {
+		t.Fatalf("seed inspection_parameters: %v", err)
+	}
+}
+
 // seedReceipt 直插 contract + sample_receipts 父链（receipts CRUD 属 Task 11，
-// 此处只作 FK 母体；categoryCode FK → inspection_report_names 走 API 建）。
+// 此处只作 FK 母体；categoryCode FK → inspection_report_names raw SQL 直插——
+// M06/M04 摘面后端点已去）。
 func seedReceipt(t *testing.T, s *Server, hdr map[string]string, suffix string) string {
 	t.Helper()
 	rnCode := "rc-rn-" + suffix
-	rec := doJSON(t, s, "POST", "/api/report-names",
-		map[string]any{"code": rnCode, "name": "收样报告" + suffix}, hdr)
-	if rec.Code != 200 {
-		t.Fatalf("report-name create 期望 200，得 %d: %s", rec.Code, rec.Body.String())
-	}
+	seedReportNameRow(t, s, rnCode, "收样报告"+suffix, "混凝土"+suffix)
 	now := service.NowISO()
 
 	contract := map[string]any{
@@ -174,7 +185,7 @@ func TestTestRecordCycle(t *testing.T) {
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	receiptID := seedReceipt(t, s, hdr, suffix)
 	prmCode := "tr-prm-" + suffix
-	mustCreateParameter(t, s, hdr, prmCode, suffix) // testrec_param_fk
+	seedParameterRow(t, s, prmCode) // testrec_param_fk：M06/M04 摘面后端点已去，raw SQL 直插父行
 	body := map[string]any{"sampleId": "", "parameterCode": prmCode,
 		"requirement": "≥30MPa", "result": "32.5"}
 

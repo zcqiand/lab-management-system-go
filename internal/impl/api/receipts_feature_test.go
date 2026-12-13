@@ -53,13 +53,8 @@ func mustCreateReceipt(t *testing.T, s *Server, hdr map[string]string,
 	t.Helper()
 	contractID := seedContract(t, s, suffix)
 	rnCode := "rc-cat-" + suffix
-	rec := doJSON(t, s, "POST", "/api/report-names",
-		map[string]any{"code": rnCode, "name": "类别" + suffix,
-			"summaryName": "混凝土" + suffix}, hdr)
-	if rec.Code != 200 {
-		t.Fatalf("report-name create 期望 200，得 %d", rec.Code)
-	}
-	rec = doJSON(t, s, "POST", "/api/receipts", map[string]any{
+	seedReportNameRow(t, s, rnCode, "类别"+suffix, "混凝土"+suffix) // M06/M04 摘面后 raw SQL 直插父行
+	rec := doJSON(t, s, "POST", "/api/receipts", map[string]any{
 		"contractId": contractID, "commissionCode": "WT-" + suffix,
 		"commissionDate": "2026-10-27", "categoryCode": rnCode,
 		"receivedBy": "收样员", "sampleSource": "现场", "testCategory": "常规",
@@ -91,14 +86,10 @@ func TestReceiptCrud(t *testing.T) {
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	contractID := seedContract(t, s, suffix)
 	rnCode := "rc-cat-" + suffix
-	rec := doJSON(t, s, "POST", "/api/report-names",
-		map[string]any{"code": rnCode, "name": "类别" + suffix}, hdr)
-	if rec.Code != 200 {
-		t.Fatalf("report-name create 期望 200，得 %d", rec.Code)
-	}
+	seedReportNameRow(t, s, rnCode, "类别"+suffix, "混凝土"+suffix) // M06/M04 摘面后 raw SQL 直插父行
 
 	// create：未知 contractId → 404（rails RecordNotFound 镜像）
-	rec = doJSON(t, s, "POST", "/api/receipts", map[string]any{
+	rec := doJSON(t, s, "POST", "/api/receipts", map[string]any{
 		"contractId": "C-NOPE", "commissionCode": "WT-X", "commissionDate": "2026-10-27",
 		"categoryCode": rnCode, "receivedBy": "员", "sampleSource": "现场",
 		"testCategory": "常规"}, hdr)
