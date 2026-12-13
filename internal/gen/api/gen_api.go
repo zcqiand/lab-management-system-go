@@ -173,6 +173,30 @@ func (e BackendId) Valid() bool {
 	}
 }
 
+// Defines values for CalcErrorCode.
+const (
+	CONTEXTKEYMISSING CalcErrorCode = "CONTEXT_KEY_MISSING"
+	DIVIDEBYZERO      CalcErrorCode = "DIVIDE_BY_ZERO"
+	FORMULAPARSEERROR CalcErrorCode = "FORMULA_PARSE_ERROR"
+	NEGATIVERESULT    CalcErrorCode = "NEGATIVE_RESULT"
+)
+
+// Valid indicates whether the value is a known member of the CalcErrorCode enum.
+func (e CalcErrorCode) Valid() bool {
+	switch e {
+	case CONTEXTKEYMISSING:
+		return true
+	case DIVIDEBYZERO:
+		return true
+	case FORMULAPARSEERROR:
+		return true
+	case NEGATIVERESULT:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CalculationAlgorithmType.
 const (
 	CalculationAlgorithmTypeAutoCalcRatio       CalculationAlgorithmType = "auto_calc_ratio"
@@ -218,48 +242,6 @@ func (e ContractStatus) Valid() bool {
 	case ContractStatusActive:
 		return true
 	case ContractStatusArchived:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ExtFieldDefSource.
-const (
-	ExtFieldDefSourceReceipt ExtFieldDefSource = "receipt"
-	ExtFieldDefSourceSample  ExtFieldDefSource = "sample"
-)
-
-// Valid indicates whether the value is a known member of the ExtFieldDefSource enum.
-func (e ExtFieldDefSource) Valid() bool {
-	switch e {
-	case ExtFieldDefSourceReceipt:
-		return true
-	case ExtFieldDefSourceSample:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ExtFieldDefType.
-const (
-	Date   ExtFieldDefType = "date"
-	Number ExtFieldDefType = "number"
-	Select ExtFieldDefType = "select"
-	Text   ExtFieldDefType = "text"
-)
-
-// Valid indicates whether the value is a known member of the ExtFieldDefType enum.
-func (e ExtFieldDefType) Valid() bool {
-	switch e {
-	case Date:
-		return true
-	case Number:
-		return true
-	case Select:
-		return true
-	case Text:
 		return true
 	default:
 		return false
@@ -410,6 +392,66 @@ func (e OAuthResponseType) Valid() bool {
 	}
 }
 
+// Defines values for PrintFieldSchemaMismatchErrorCode.
+const (
+	FIELDSCHEMAMISMATCH PrintFieldSchemaMismatchErrorCode = "FIELD_SCHEMA_MISMATCH"
+)
+
+// Valid indicates whether the value is a known member of the PrintFieldSchemaMismatchErrorCode enum.
+func (e PrintFieldSchemaMismatchErrorCode) Valid() bool {
+	switch e {
+	case FIELDSCHEMAMISMATCH:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrintForbiddenErrorCode.
+const (
+	FORBIDDEN PrintForbiddenErrorCode = "FORBIDDEN"
+)
+
+// Valid indicates whether the value is a known member of the PrintForbiddenErrorCode enum.
+func (e PrintForbiddenErrorCode) Valid() bool {
+	switch e {
+	case FORBIDDEN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrintTemplateNotFoundErrorCode.
+const (
+	TEMPLATENOTFOUND PrintTemplateNotFoundErrorCode = "TEMPLATE_NOT_FOUND"
+)
+
+// Valid indicates whether the value is a known member of the PrintTemplateNotFoundErrorCode enum.
+func (e PrintTemplateNotFoundErrorCode) Valid() bool {
+	switch e {
+	case TEMPLATENOTFOUND:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrintUnauthorizedErrorCode.
+const (
+	UNAUTHORIZED PrintUnauthorizedErrorCode = "UNAUTHORIZED"
+)
+
+// Valid indicates whether the value is a known member of the PrintUnauthorizedErrorCode enum.
+func (e PrintUnauthorizedErrorCode) Valid() bool {
+	switch e {
+	case UNAUTHORIZED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QualificationLevel.
 const (
 	QUALIFIED  QualificationLevel = "QUALIFIED"
@@ -545,6 +587,27 @@ func (e RequirementVerificationStatus) Valid() bool {
 	}
 }
 
+// Defines values for RetestMode.
+const (
+	Double   RetestMode = "double"
+	None     RetestMode = "none"
+	Original RetestMode = "original"
+)
+
+// Valid indicates whether the value is a known member of the RetestMode enum.
+func (e RetestMode) Valid() bool {
+	switch e {
+	case Double:
+		return true
+	case None:
+		return true
+	case Original:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TokenStorageKeysAccessToken.
 const (
 	LabAccessToken TokenStorageKeysAccessToken = "lab.accessToken"
@@ -605,10 +668,15 @@ func (e TokenStorageKeysRefreshToken) Valid() bool {
 	}
 }
 
-// AssignTaskRequest defines model for AssignTaskRequest.
+// AssignTaskRequest 任务分配请求（分配/改派检测负责人）
 type AssignTaskRequest struct {
-	AssigneeId      *string `json:"assigneeId,omitempty"`
-	AssigneeName    *string `json:"assigneeName,omitempty"`
+	// AssigneeId 负责人 ID
+	AssigneeId *string `json:"assigneeId,omitempty"`
+
+	// AssigneeName 负责人姓名
+	AssigneeName *string `json:"assigneeName,omitempty"`
+
+	// PlannedTestDate 计划检测日期
 	PlannedTestDate *string `json:"plannedTestDate,omitempty"`
 }
 
@@ -732,70 +800,184 @@ type BackendRegistry struct {
 	Available []BackendConfig `json:"available"`
 }
 
-// CalculationAlgorithmType defines model for CalculationAlgorithmType.
+// CalcError defines model for CalcError.
+type CalcError struct {
+	Code CalcErrorCode `json:"code"`
+
+	// Group 试件组序（逐组错误专用）
+	Group   *int32 `json:"group,omitempty"`
+	Message string `json:"message"`
+
+	// Position 语法错位置（FORMULA_PARSE_ERROR 专用）
+	Position *int32 `json:"position,omitempty"`
+}
+
+// CalcErrorCode defines model for CalcError.Code.
+type CalcErrorCode string
+
+// CalcEvaluateRequest defines model for CalcEvaluateRequest.
+type CalcEvaluateRequest struct {
+	// Contexts 每组试件一个上下文（实测值键值集）
+	Contexts []map[string]float64 `json:"contexts"`
+
+	// JudgmentStandardCode 判定依据标准码（tech_req.judgment_standard_code 选行键；2026-11-25 人裁：判定依据必填，缺省 400）
+	JudgmentStandardCode string `json:"judgmentStandardCode"`
+
+	// ParameterCode 检测参数码（calc_methods.inspection_parameter_code，服务端选行键之一）
+	ParameterCode string `json:"parameterCode"`
+
+	// Sample 样品属性上下文（裁定 3：techReq 行属性过滤）；缺省=零过滤
+	Sample *CalcSampleContext `json:"sample,omitempty"`
+
+	// TestingStandardCode 检测依据标准码（calc_methods.testing_standard_code 选行键；2026-11-25 人裁：可空——空时服务端按参数选行，obj 升序首个）
+	TestingStandardCode *string `json:"testingStandardCode,omitempty"`
+}
+
+// CalcEvaluationResult defines model for CalcEvaluationResult.
+type CalcEvaluationResult struct {
+	Errors []CalcError `json:"errors"`
+
+	// Mean 有效组全精度均值；无有效组 = null（引擎不修约，展示口径归调用侧）
+	Mean *float64 `json:"mean"`
+
+	// Strengths 逐组结果；无效组 = null（非 0，不兜 0）
+	Strengths []*float64 `json:"strengths"`
+
+	// Verdict "合格" | "不合格" | ""（mean null / techReq 缺失 / comparison 不命中 → ""）
+	Verdict string `json:"verdict"`
+}
+
+// CalcSampleContext 样品属性上下文（techReq 过滤维度；键缺失/空=该维度不过滤）
+type CalcSampleContext struct {
+	Brand *string `json:"brand,omitempty"`
+	Grade *string `json:"grade,omitempty"`
+	Model *string `json:"model,omitempty"`
+	Spec  *string `json:"spec,omitempty"`
+}
+
+// CalculationAlgorithmType 计算算法类型
 type CalculationAlgorithmType string
 
-// CalculationMethod defines model for CalculationMethod.
+// CalculationMethod 检测对象 × 检测参数的计算方法（复合主键 inspectionObjectCode + inspectionParameterCode）
 type CalculationMethod struct {
-	AlgorithmType           CalculationAlgorithmType `json:"algorithmType"`
-	Conditions              *string                  `json:"conditions,omitempty"`
-	CreatedAt               string                   `json:"createdAt"`
-	Formula                 *string                  `json:"formula,omitempty"`
-	InspectionObjectCode    string                   `json:"inspectionObjectCode"`
-	InspectionParameterCode string                   `json:"inspectionParameterCode"`
-	Remark                  *string                  `json:"remark,omitempty"`
-	ReportNameCode          *string                  `json:"reportNameCode,omitempty"`
-	RoundingRule            *string                  `json:"roundingRule,omitempty"`
-	SortOrder               int32                    `json:"sortOrder"`
-	SpecimenCount           int32                    `json:"specimenCount"`
-	TestingStandardCode     *string                  `json:"testingStandardCode,omitempty"`
-	UpdatedAt               string                   `json:"updatedAt"`
+	// AlgorithmType 算法类型
+	AlgorithmType CalculationAlgorithmType `json:"algorithmType"`
+
+	// Conditions 适用条件（判定该计算方法是否命中的守卫表达式）
+	Conditions *string `json:"conditions,omitempty"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Formula 公式表达式（algorithmType=formula 时使用）
+	Formula *string `json:"formula,omitempty"`
+
+	// InspectionObjectCode 检测对象 code（复合主键之一）
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// InspectionParameterCode 检测参数 code（复合主键之一）
+	InspectionParameterCode string `json:"inspectionParameterCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// RoundingRule 修约规则（展示/判定前的数值修约口径）
+	RoundingRule *string `json:"roundingRule,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// TestingStandardCode 检测依据标准 code（选行键之一，可空）
+	TestingStandardCode *string `json:"testingStandardCode,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// Contract defines model for Contract.
+// Contract 检测委托合同（M02 委托登记主实体）
 type Contract struct {
-	BuildingUnit            *string        `json:"buildingUnit,omitempty"`
-	ClientUnit              string         `json:"clientUnit"`
-	ConstructionUnit        string         `json:"constructionUnit"`
-	ContactPerson           *string        `json:"contactPerson,omitempty"`
-	ContactPhone            *string        `json:"contactPhone,omitempty"`
-	ContractCode            string         `json:"contractCode"`
-	CreatedAt               string         `json:"createdAt"`
-	EntrustedDate           *string        `json:"entrustedDate,omitempty"`
-	Id                      string         `json:"id"`
-	InspectionPerson        *string        `json:"inspectionPerson,omitempty"`
-	InspectionPhone         *string        `json:"inspectionPhone,omitempty"`
-	InspectionSpecialtyCode *string        `json:"inspectionSpecialtyCode,omitempty"`
-	ProjectLocation         *string        `json:"projectLocation,omitempty"`
-	ProjectName             string         `json:"projectName"`
-	Status                  ContractStatus `json:"status"`
-	SupervisorUnit          *string        `json:"supervisorUnit,omitempty"`
-	TenantId                string         `json:"tenantId"`
-	UpdatedAt               string         `json:"updatedAt"`
-	Witness                 string         `json:"witness"`
-	WitnessPhone            *string        `json:"witnessPhone,omitempty"`
-	WitnessUnit             string         `json:"witnessUnit"`
+	// BuildingUnit 建设单位
+	BuildingUnit *string `json:"buildingUnit,omitempty"`
+
+	// ClientUnit 委托单位
+	ClientUnit string `json:"clientUnit"`
+
+	// ConstructionUnit 施工单位
+	ConstructionUnit string `json:"constructionUnit"`
+
+	// ContactPerson 联系人
+	ContactPerson *string `json:"contactPerson,omitempty"`
+
+	// ContactPhone 联系电话
+	ContactPhone *string `json:"contactPhone,omitempty"`
+
+	// ContractCode 合同编号
+	ContractCode string `json:"contractCode"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// EntrustedDate 签订日期
+	EntrustedDate *string `json:"entrustedDate,omitempty"`
+
+	// Id 合同 ID
+	Id string `json:"id"`
+
+	// InspectionPerson 送样人员
+	InspectionPerson *string `json:"inspectionPerson,omitempty"`
+
+	// InspectionPhone 送样人员电话
+	InspectionPhone *string `json:"inspectionPhone,omitempty"`
+
+	// InspectionSpecialtyCode 检测专项 code（逻辑引用 M06 检测专项，不强制）
+	InspectionSpecialtyCode *string `json:"inspectionSpecialtyCode,omitempty"`
+
+	// ProjectLocation 工程地点
+	ProjectLocation *string `json:"projectLocation,omitempty"`
+
+	// ProjectName 工程名称
+	ProjectName string `json:"projectName"`
+
+	// Status 合同状态
+	Status ContractStatus `json:"status"`
+
+	// SupervisorUnit 监理单位
+	SupervisorUnit *string `json:"supervisorUnit,omitempty"`
+
+	// TenantId 租户 ID
+	TenantId string `json:"tenantId"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Witness 见证人
+	Witness string `json:"witness"`
+
+	// WitnessPhone 见证人电话
+	WitnessPhone *string `json:"witnessPhone,omitempty"`
+
+	// WitnessUnit 见证单位
+	WitnessUnit string `json:"witnessUnit"`
 }
 
-// ContractStatus defines model for ContractStatus.
+// ContractStatus 合同状态
 type ContractStatus string
 
-// CreateCalculationMethodRequest defines model for CreateCalculationMethodRequest.
+// CreateCalculationMethodRequest 创建计算方法请求（复合主键两键必填；algorithmType 缺省由服务端定）
 type CreateCalculationMethodRequest struct {
+	// AlgorithmType 计算算法类型
 	AlgorithmType           *CalculationAlgorithmType `json:"algorithmType,omitempty"`
 	Conditions              *string                   `json:"conditions,omitempty"`
 	Formula                 *string                   `json:"formula,omitempty"`
 	InspectionObjectCode    string                    `json:"inspectionObjectCode"`
 	InspectionParameterCode string                    `json:"inspectionParameterCode"`
 	Remark                  *string                   `json:"remark,omitempty"`
-	ReportNameCode          *string                   `json:"reportNameCode,omitempty"`
 	RoundingRule            *string                   `json:"roundingRule,omitempty"`
 	SortOrder               *int32                    `json:"sortOrder,omitempty"`
-	SpecimenCount           *int32                    `json:"specimenCount,omitempty"`
 	TestingStandardCode     *string                   `json:"testingStandardCode,omitempty"`
 }
 
-// CreateCatalogEntryRequest defines model for CreateCatalogEntryRequest.
+// CreateCatalogEntryRequest 四码表通用创建请求（brand/model/spec/grade 四表同构复用）
 type CreateCatalogEntryRequest struct {
 	Code                 string  `json:"code"`
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
@@ -804,28 +986,30 @@ type CreateCatalogEntryRequest struct {
 	SortOrder            *int32  `json:"sortOrder,omitempty"`
 }
 
-// CreateContractRequest defines model for CreateContractRequest.
+// CreateContractRequest 创建合同请求（字段语义同 Contract 实体）
 type CreateContractRequest struct {
-	BuildingUnit            *string         `json:"buildingUnit,omitempty"`
-	ClientUnit              string          `json:"clientUnit"`
-	ConstructionUnit        string          `json:"constructionUnit"`
-	ContactPerson           *string         `json:"contactPerson,omitempty"`
-	ContactPhone            *string         `json:"contactPhone,omitempty"`
-	ContractCode            string          `json:"contractCode"`
-	EntrustedDate           *string         `json:"entrustedDate,omitempty"`
-	InspectionPerson        *string         `json:"inspectionPerson,omitempty"`
-	InspectionPhone         *string         `json:"inspectionPhone,omitempty"`
-	InspectionSpecialtyCode *string         `json:"inspectionSpecialtyCode,omitempty"`
-	ProjectLocation         *string         `json:"projectLocation,omitempty"`
-	ProjectName             string          `json:"projectName"`
-	Status                  *ContractStatus `json:"status,omitempty"`
-	SupervisorUnit          *string         `json:"supervisorUnit,omitempty"`
-	Witness                 string          `json:"witness"`
-	WitnessPhone            *string         `json:"witnessPhone,omitempty"`
-	WitnessUnit             string          `json:"witnessUnit"`
+	BuildingUnit            *string `json:"buildingUnit,omitempty"`
+	ClientUnit              string  `json:"clientUnit"`
+	ConstructionUnit        string  `json:"constructionUnit"`
+	ContactPerson           *string `json:"contactPerson,omitempty"`
+	ContactPhone            *string `json:"contactPhone,omitempty"`
+	ContractCode            string  `json:"contractCode"`
+	EntrustedDate           *string `json:"entrustedDate,omitempty"`
+	InspectionPerson        *string `json:"inspectionPerson,omitempty"`
+	InspectionPhone         *string `json:"inspectionPhone,omitempty"`
+	InspectionSpecialtyCode *string `json:"inspectionSpecialtyCode,omitempty"`
+	ProjectLocation         *string `json:"projectLocation,omitempty"`
+	ProjectName             string  `json:"projectName"`
+
+	// Status 合同状态
+	Status         *ContractStatus `json:"status,omitempty"`
+	SupervisorUnit *string         `json:"supervisorUnit,omitempty"`
+	Witness        string          `json:"witness"`
+	WitnessPhone   *string         `json:"witnessPhone,omitempty"`
+	WitnessUnit    string          `json:"witnessUnit"`
 }
 
-// CreateInspectionObjectRequest defines model for CreateInspectionObjectRequest.
+// CreateInspectionObjectRequest 创建检测项目请求（字段语义同 InspectionObject 实体）
 type CreateInspectionObjectRequest struct {
 	Code                       string `json:"code"`
 	Enabled                    *bool  `json:"enabled,omitempty"`
@@ -838,32 +1022,29 @@ type CreateInspectionObjectRequest struct {
 	SourceProjectNo            string `json:"sourceProjectNo"`
 }
 
-// CreateInspectionParameterRequest defines model for CreateInspectionParameterRequest.
+// CreateInspectionParameterRequest 创建检测参数请求（字段语义同 InspectionParameter 实体）
 type CreateInspectionParameterRequest struct {
-	Aliases       *[]string                      `json:"aliases,omitempty"`
-	CanonicalName string                         `json:"canonicalName"`
-	Code          string                         `json:"code"`
-	MethodText    *string                        `json:"methodText,omitempty"`
-	Name          string                         `json:"name"`
-	RawName       string                         `json:"rawName"`
-	SortOrder     *int32                         `json:"sortOrder,omitempty"`
-	SourceType    *InspectionParameterSourceType `json:"sourceType,omitempty"`
-	Unit          *string                        `json:"unit,omitempty"`
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	SortOrder *int32 `json:"sortOrder,omitempty"`
+
+	// SourceType 检测参数来源类型
+	SourceType *InspectionParameterSourceType `json:"sourceType,omitempty"`
+	Unit       *string                        `json:"unit,omitempty"`
 }
 
-// CreateInspectionReportNameRequest defines model for CreateInspectionReportNameRequest.
+// CreateInspectionReportNameRequest 创建报告名称请求（字段语义同 InspectionReportName 实体）
 type CreateInspectionReportNameRequest struct {
-	Code         string         `json:"code"`
-	Description  *string        `json:"description,omitempty"`
-	ExtFields    *[]ExtFieldDef `json:"extFields,omitempty"`
-	FullName     *string        `json:"fullName,omitempty"`
-	Name         string         `json:"name"`
-	SortOrder    *int32         `json:"sortOrder,omitempty"`
-	SummaryName  *string        `json:"summaryName,omitempty"`
-	TemplatePath *string        `json:"templatePath,omitempty"`
+	Code         string  `json:"code"`
+	Description  *string `json:"description,omitempty"`
+	FullName     *string `json:"fullName,omitempty"`
+	Name         string  `json:"name"`
+	SortOrder    *int32  `json:"sortOrder,omitempty"`
+	SummaryName  *string `json:"summaryName,omitempty"`
+	TemplatePath *string `json:"templatePath,omitempty"`
 }
 
-// CreateInspectionSpecialtyRequest defines model for CreateInspectionSpecialtyRequest.
+// CreateInspectionSpecialtyRequest 创建检测专项请求（字段语义同 InspectionSpecialty 实体）
 type CreateInspectionSpecialtyRequest struct {
 	Code       string `json:"code"`
 	Enabled    *bool  `json:"enabled,omitempty"`
@@ -873,29 +1054,38 @@ type CreateInspectionSpecialtyRequest struct {
 	SortOrder  *int32 `json:"sortOrder,omitempty"`
 }
 
-// CreateInspectionStandardRequest defines model for CreateInspectionStandardRequest.
+// CreateInspectionStandardRequest 创建检测标准请求（字段语义同 InspectionStandard 实体）
 type CreateInspectionStandardRequest struct {
-	Code             string                    `json:"code"`
-	Name             string                    `json:"name"`
-	SortOrder        *int32                    `json:"sortOrder,omitempty"`
-	SourceDocumentId *string                   `json:"sourceDocumentId,omitempty"`
-	SourceHash       *string                   `json:"sourceHash,omitempty"`
-	Status           *InspectionStandardStatus `json:"status,omitempty"`
-	Version          *string                   `json:"version,omitempty"`
+	Code             string  `json:"code"`
+	Name             string  `json:"name"`
+	SortOrder        *int32  `json:"sortOrder,omitempty"`
+	SourceDocumentId *string `json:"sourceDocumentId,omitempty"`
+	SourceHash       *string `json:"sourceHash,omitempty"`
+
+	// Status 检测标准状态
+	Status  *InspectionStandardStatus `json:"status,omitempty"`
+	Version *string                   `json:"version,omitempty"`
 }
 
-// CreateParamInterfaceRequest defines model for CreateParamInterfaceRequest.
+// CreateParamInterfaceRequest 创建参数界面请求（字段语义同 ParamInterface 实体）
 type CreateParamInterfaceRequest struct {
-	Code          string                  `json:"code"`
-	ComponentPath string                  `json:"componentPath"`
-	Config        *map[string]interface{} `json:"config,omitempty"`
-	Description   *string                 `json:"description,omitempty"`
-	IsOfficial    *bool                   `json:"isOfficial,omitempty"`
-	Name          *string                 `json:"name,omitempty"`
-	SortOrder     *int32                  `json:"sortOrder,omitempty"`
+	Code        string                  `json:"code"`
+	Config      *map[string]interface{} `json:"config,omitempty"`
+	Description *string                 `json:"description,omitempty"`
+	Name        *string                 `json:"name,omitempty"`
+	Version     *int32                  `json:"version,omitempty"`
 }
 
-// CreateSampleReceiptRequest defines model for CreateSampleReceiptRequest.
+// CreateReportNameInterfaceRequest 创建报告名称界面请求（字段语义同 ReportNameInterface 实体）
+type CreateReportNameInterfaceRequest struct {
+	Code        string                  `json:"code"`
+	Config      *map[string]interface{} `json:"config,omitempty"`
+	Description *string                 `json:"description,omitempty"`
+	Name        *string                 `json:"name,omitempty"`
+	Version     *int32                  `json:"version,omitempty"`
+}
+
+// CreateSampleReceiptRequest 创建接样单请求（字段语义同 SampleReceipt 实体；流程状态由服务端初始化）
 type CreateSampleReceiptRequest struct {
 	BuildingUnit           *string   `json:"buildingUnit,omitempty"`
 	CategoryCode           string    `json:"categoryCode"`
@@ -914,28 +1104,29 @@ type CreateSampleReceiptRequest struct {
 	ProjectName            *string   `json:"projectName,omitempty"`
 	ReceivedBy             string    `json:"receivedBy"`
 	Remark                 *string   `json:"remark,omitempty"`
-	SampleSource           string    `json:"sampleSource"`
-	SamplingLocation       *string   `json:"samplingLocation,omitempty"`
-	SupervisorUnit         *string   `json:"supervisorUnit,omitempty"`
-	TestCategory           string    `json:"testCategory"`
-	TestEndDate            *string   `json:"testEndDate,omitempty"`
-	TestEnvironment        *string   `json:"testEnvironment,omitempty"`
-	TestOperator           *string   `json:"testOperator,omitempty"`
-	TestParameters         *[]string `json:"testParameters,omitempty"`
-	TestStartDate          *string   `json:"testStartDate,omitempty"`
-	TestingBasis           *[]string `json:"testingBasis,omitempty"`
-	Witness                *string   `json:"witness,omitempty"`
-	WitnessPhone           *string   `json:"witnessPhone,omitempty"`
-	WitnessUnit            *string   `json:"witnessUnit,omitempty"`
+
+	// RetestMode 复验方式
+	RetestMode       *RetestMode `json:"retestMode,omitempty"`
+	SampleSource     string      `json:"sampleSource"`
+	SamplingLocation *string     `json:"samplingLocation,omitempty"`
+	SupervisorUnit   *string     `json:"supervisorUnit,omitempty"`
+	TestCategory     string      `json:"testCategory"`
+	TestEndDate      *string     `json:"testEndDate,omitempty"`
+	TestEnvironment  *string     `json:"testEnvironment,omitempty"`
+	TestOperator     *string     `json:"testOperator,omitempty"`
+	TestParameters   *[]string   `json:"testParameters,omitempty"`
+	TestStartDate    *string     `json:"testStartDate,omitempty"`
+	TestingBasis     *[]string   `json:"testingBasis,omitempty"`
+	Witness          *string     `json:"witness,omitempty"`
+	WitnessPhone     *string     `json:"witnessPhone,omitempty"`
+	WitnessUnit      *string     `json:"witnessUnit,omitempty"`
 }
 
-// CreateSampleRequest defines model for CreateSampleRequest.
+// CreateSampleRequest 创建样品请求（字段语义同 Sample 实体）
 type CreateSampleRequest struct {
-	Age               *string            `json:"age,omitempty"`
 	ArrivalDate       *string            `json:"arrivalDate,omitempty"`
 	BatchNumber       *string            `json:"batchNumber,omitempty"`
 	Brand             *string            `json:"brand,omitempty"`
-	CuringCondition   *string            `json:"curingCondition,omitempty"`
 	Ext               *map[string]string `json:"ext,omitempty"`
 	Grade             *string            `json:"grade,omitempty"`
 	Manufacturer      *string            `json:"manufacturer,omitempty"`
@@ -952,42 +1143,50 @@ type CreateSampleRequest struct {
 	SupplyUnit        *string            `json:"supplyUnit,omitempty"`
 }
 
-// CreateTechnicalRequirementRequest defines model for CreateTechnicalRequirementRequest.
+// CreateTechnicalRequirementRequest 创建技术要求请求（复合主键三键必填；字段语义同实体）
 type CreateTechnicalRequirementRequest struct {
-	Brand                   *string                        `json:"brand,omitempty"`
-	Clause                  *string                        `json:"clause,omitempty"`
-	Comparison              *RequirementComparison         `json:"comparison,omitempty"`
-	Conditions              *string                        `json:"conditions,omitempty"`
-	Expression              *string                        `json:"expression,omitempty"`
-	Grade                   *string                        `json:"grade,omitempty"`
-	InspectionObjectCode    string                         `json:"inspectionObjectCode"`
-	InspectionParameterCode string                         `json:"inspectionParameterCode"`
-	JudgmentMode            *RequirementJudgmentMode       `json:"judgmentMode,omitempty"`
-	JudgmentStandardCode    string                         `json:"judgmentStandardCode"`
-	MaxValue                *int32                         `json:"maxValue,omitempty"`
-	MinValue                *int32                         `json:"minValue,omitempty"`
-	Model                   *string                        `json:"model,omitempty"`
-	Remark                  *string                        `json:"remark,omitempty"`
-	Sieve                   *string                        `json:"sieve,omitempty"`
-	SortOrder               *int32                         `json:"sortOrder,omitempty"`
-	SourceHash              *string                        `json:"sourceHash,omitempty"`
-	SourcePage              *int32                         `json:"sourcePage,omitempty"`
-	Spec                    *string                        `json:"spec,omitempty"`
-	TargetValue             *string                        `json:"targetValue,omitempty"`
-	Unit                    *string                        `json:"unit,omitempty"`
-	ValueType               *RequirementValueType          `json:"valueType,omitempty"`
-	VerificationStatus      *RequirementVerificationStatus `json:"verificationStatus,omitempty"`
+	Brand  *string `json:"brand,omitempty"`
+	Clause *string `json:"clause,omitempty"`
+
+	// Comparison 判定比较符
+	Comparison              *RequirementComparison `json:"comparison,omitempty"`
+	Conditions              *string                `json:"conditions,omitempty"`
+	Expression              *string                `json:"expression,omitempty"`
+	Grade                   *string                `json:"grade,omitempty"`
+	InspectionObjectCode    string                 `json:"inspectionObjectCode"`
+	InspectionParameterCode string                 `json:"inspectionParameterCode"`
+
+	// JudgmentMode 判定模式
+	JudgmentMode         *RequirementJudgmentMode `json:"judgmentMode,omitempty"`
+	JudgmentStandardCode string                   `json:"judgmentStandardCode"`
+	MaxValue             *float32                 `json:"maxValue,omitempty"`
+	MinValue             *float32                 `json:"minValue,omitempty"`
+	Model                *string                  `json:"model,omitempty"`
+	Remark               *string                  `json:"remark,omitempty"`
+	Sieve                *string                  `json:"sieve,omitempty"`
+	SortOrder            *int32                   `json:"sortOrder,omitempty"`
+	SourceHash           *string                  `json:"sourceHash,omitempty"`
+	SourcePage           *int32                   `json:"sourcePage,omitempty"`
+	Spec                 *string                  `json:"spec,omitempty"`
+	TargetValue          *string                  `json:"targetValue,omitempty"`
+	Unit                 *string                  `json:"unit,omitempty"`
+
+	// ValueType 技术要求值类型
+	ValueType *RequirementValueType `json:"valueType,omitempty"`
+
+	// VerificationStatus 技术要求核验状态
+	VerificationStatus *RequirementVerificationStatus `json:"verificationStatus,omitempty"`
 }
 
-// CreateTestRecordRequest defines model for CreateTestRecordRequest.
+// CreateTestRecordRequest 创建检测记录请求（字段语义同 TestRecord 实体）
 type CreateTestRecordRequest struct {
-	ParameterCode   string  `json:"parameterCode"`
-	Requirement     string  `json:"requirement"`
-	RequirementCode *string `json:"requirementCode,omitempty"`
-	Result          string  `json:"result"`
-	SampleId        string  `json:"sampleId"`
-	StandardCode    *string `json:"standardCode,omitempty"`
-	Verdict         *string `json:"verdict,omitempty"`
+	Ext           *map[string]interface{} `json:"ext,omitempty"`
+	ParameterCode string                  `json:"parameterCode"`
+	Requirement   string                  `json:"requirement"`
+	Result        string                  `json:"result"`
+	SampleId      string                  `json:"sampleId"`
+	StandardCode  *string                 `json:"standardCode,omitempty"`
+	Verdict       *string                 `json:"verdict,omitempty"`
 }
 
 // CurrentUser defines model for CurrentUser.
@@ -1045,53 +1244,61 @@ type ErrorResponse struct {
 	Message string                  `json:"message"`
 }
 
-// ExtFieldDef defines model for ExtFieldDef.
-type ExtFieldDef struct {
-	Key      string             `json:"key"`
-	Label    string             `json:"label"`
-	Options  *[]string          `json:"options,omitempty"`
-	Required *bool              `json:"required,omitempty"`
-	Source   *ExtFieldDefSource `json:"source,omitempty"`
-	Tag      *string            `json:"tag,omitempty"`
-	Type     ExtFieldDefType    `json:"type"`
-}
-
-// ExtFieldDefSource defines model for ExtFieldDefSource.
-type ExtFieldDefSource string
-
-// ExtFieldDefType defines model for ExtFieldDefType.
-type ExtFieldDefType string
-
-// FlowAction defines model for FlowAction.
+// FlowAction 流程动作
 type FlowAction string
 
-// FlowActionRequest defines model for FlowActionRequest.
+// FlowActionRequest 流程批量动作请求（提交/退回/撤回，对 ids 逐单生效）
 type FlowActionRequest struct {
-	Action   FlowAction `json:"action"`
-	Ids      []string   `json:"ids"`
-	Operator string     `json:"operator"`
-	Reason   *string    `json:"reason,omitempty"`
+	// Action 流程动作
+	Action FlowAction `json:"action"`
+
+	// Ids 接样单 ID 列表
+	Ids []string `json:"ids"`
+
+	// Operator 操作人（写入流程历史）
+	Operator string `json:"operator"`
+
+	// Reason 退回/撤回原因
+	Reason *string `json:"reason,omitempty"`
 }
 
-// FlowActionResult defines model for FlowActionResult.
+// FlowActionResult 流程批量动作逐单结果
 type FlowActionResult struct {
+	// FlowStatus 动作后的流程状态
 	FlowStatus *FlowStatus `json:"flowStatus,omitempty"`
-	Id         string      `json:"id"`
-	Message    *string     `json:"message,omitempty"`
-	Ok         bool        `json:"ok"`
+
+	// Id 接样单 ID
+	Id string `json:"id"`
+
+	// Message 失败原因（ok=false 时给出）
+	Message *string `json:"message,omitempty"`
+
+	// Ok 本单动作是否成功
+	Ok bool `json:"ok"`
 }
 
-// FlowHistoryEntry defines model for FlowHistoryEntry.
+// FlowHistoryEntry 流程历史条目（flow_history jsonb 数组元素，append-only）
 type FlowHistoryEntry struct {
-	Action   FlowAction `json:"action"`
-	At       string     `json:"at"`
-	From     FlowStatus `json:"from"`
-	Operator string     `json:"operator"`
-	Reason   *string    `json:"reason,omitempty"`
-	To       FlowStatus `json:"to"`
+	// Action 动作类型
+	Action FlowAction `json:"action"`
+
+	// At 动作时间
+	At string `json:"at"`
+
+	// From 动作前阶段
+	From FlowStatus `json:"from"`
+
+	// Operator 操作人
+	Operator string `json:"operator"`
+
+	// Reason 退回/撤回原因
+	Reason *string `json:"reason,omitempty"`
+
+	// To 动作后阶段
+	To FlowStatus `json:"to"`
 }
 
-// FlowStatus defines model for FlowStatus.
+// FlowStatus 试验流程 8 阶段状态
 type FlowStatus string
 
 // FrontendBindMetaFrontendBindSnapshot defines model for FrontendBindMeta.FrontendBindSnapshot.
@@ -1106,130 +1313,256 @@ type FrontendBindMetaFrontendBindSnapshot struct {
 	TokenKeys TokenStorageKeys `json:"tokenKeys"`
 }
 
-// InspectionBrand defines model for InspectionBrand.
+// InspectionBrand 品牌码表（M04 四码表之一）
 type InspectionBrand struct {
-	Code                 string  `json:"code"`
-	CreatedAt            string  `json:"createdAt"`
+	// Code 品牌 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// InspectionObjectCode 归属检测对象 code（逻辑 FK → inspection_objects，不强制）
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
-	Name                 string  `json:"name"`
-	Remark               *string `json:"remark,omitempty"`
-	SortOrder            int32   `json:"sortOrder"`
-	TenantId             string  `json:"tenantId"`
-	UpdatedAt            string  `json:"updatedAt"`
+
+	// Name 品牌名称
+	Name string `json:"name"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionGrade defines model for InspectionGrade.
+// InspectionGrade 等级码表（M04 四码表之一）
 type InspectionGrade struct {
-	Code                 string  `json:"code"`
-	CreatedAt            string  `json:"createdAt"`
+	// Code 等级 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// InspectionObjectCode 归属检测对象 code（逻辑 FK → inspection_objects，不强制）
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
-	Name                 string  `json:"name"`
-	Remark               *string `json:"remark,omitempty"`
-	SortOrder            int32   `json:"sortOrder"`
-	TenantId             string  `json:"tenantId"`
-	UpdatedAt            string  `json:"updatedAt"`
+
+	// Name 等级名称
+	Name string `json:"name"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionModel defines model for InspectionModel.
+// InspectionModel 型号码表（M04 四码表之一）
 type InspectionModel struct {
-	Code                 string  `json:"code"`
-	CreatedAt            string  `json:"createdAt"`
+	// Code 型号 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// InspectionObjectCode 归属检测对象 code（逻辑 FK → inspection_objects，不强制）
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
-	Name                 string  `json:"name"`
-	Remark               *string `json:"remark,omitempty"`
-	SortOrder            int32   `json:"sortOrder"`
-	TenantId             string  `json:"tenantId"`
-	UpdatedAt            string  `json:"updatedAt"`
+
+	// Name 型号名称
+	Name string `json:"name"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionObject defines model for InspectionObject.
+// InspectionObject 检测项目（挂在专项下，来源标准原文的项目条目）
 type InspectionObject struct {
-	Code                       string `json:"code"`
-	CreatedAt                  string `json:"createdAt"`
-	Enabled                    bool   `json:"enabled"`
-	InspectionSpecialtyCode    string `json:"inspectionSpecialtyCode"`
-	IsOfficial                 bool   `json:"isOfficial"`
-	IsOptionalForQualification bool   `json:"isOptionalForQualification"`
-	Name                       string `json:"name"`
-	SortOrder                  int32  `json:"sortOrder"`
-	SourceProjectName          string `json:"sourceProjectName"`
-	SourceProjectNo            string `json:"sourceProjectNo"`
-	UpdatedAt                  string `json:"updatedAt"`
+	// Code 项目 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Enabled 是否启用
+	Enabled bool `json:"enabled"`
+
+	// InspectionSpecialtyCode 所属检测专项 code（逻辑 FK → inspection_specialties）
+	InspectionSpecialtyCode string `json:"inspectionSpecialtyCode"`
+
+	// IsOfficial 是否官方项目
+	IsOfficial bool `json:"isOfficial"`
+
+	// IsOptionalForQualification 是否资质可选项目
+	IsOptionalForQualification bool `json:"isOptionalForQualification"`
+
+	// Name 项目名称
+	Name string `json:"name"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// SourceProjectName 来源项目名称（标准原文条目名）
+	SourceProjectName string `json:"sourceProjectName"`
+
+	// SourceProjectNo 来源项目编号（标准原文条目号）
+	SourceProjectNo string `json:"sourceProjectNo"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionParameter defines model for InspectionParameter.
+// InspectionParameter 检测参数（最小检测粒度，计算方法/技术要求/检测记录的挂靠点）
 type InspectionParameter struct {
-	Aliases       []string                      `json:"aliases"`
-	CanonicalName string                        `json:"canonicalName"`
-	Code          string                        `json:"code"`
-	CreatedAt     string                        `json:"createdAt"`
-	MethodText    *string                       `json:"methodText,omitempty"`
-	Name          string                        `json:"name"`
-	RawName       string                        `json:"rawName"`
-	SortOrder     int32                         `json:"sortOrder"`
-	SourceType    InspectionParameterSourceType `json:"sourceType"`
-	Unit          *string                       `json:"unit,omitempty"`
-	UpdatedAt     string                        `json:"updatedAt"`
+	// Code 参数 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Name 参数名称
+	Name string `json:"name"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// SourceType 来源类型（官方/自建）
+	SourceType InspectionParameterSourceType `json:"sourceType"`
+
+	// Unit 计量单位
+	Unit *string `json:"unit,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionParameterSourceType defines model for InspectionParameterSourceType.
+// InspectionParameterSourceType 检测参数来源类型
 type InspectionParameterSourceType string
 
-// InspectionReportName defines model for InspectionReportName.
+// InspectionReportName 报告名称（检测报告模板的字典条目，接样单 categoryCode 引用）
 type InspectionReportName struct {
-	Code         string         `json:"code"`
-	CreatedAt    string         `json:"createdAt"`
-	Description  *string        `json:"description,omitempty"`
-	ExtFields    *[]ExtFieldDef `json:"extFields,omitempty"`
-	FullName     *string        `json:"fullName,omitempty"`
-	Name         string         `json:"name"`
-	SortOrder    int32          `json:"sortOrder"`
-	SummaryName  *string        `json:"summaryName,omitempty"`
-	TemplatePath *string        `json:"templatePath,omitempty"`
-	UpdatedAt    string         `json:"updatedAt"`
+	// Code 报告名称 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Description 描述
+	Description *string `json:"description,omitempty"`
+
+	// FullName 报告全称
+	FullName *string `json:"fullName,omitempty"`
+
+	// Name 报告名称简称
+	Name string `json:"name"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// SummaryName 汇总表用名称
+	SummaryName *string `json:"summaryName,omitempty"`
+
+	// TemplatePath 报告模板路径
+	TemplatePath *string `json:"templatePath,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionSpec defines model for InspectionSpec.
+// InspectionSpec 规格码表（M04 四码表之一）
 type InspectionSpec struct {
-	Code                 string  `json:"code"`
-	CreatedAt            string  `json:"createdAt"`
+	// Code 规格 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// InspectionObjectCode 归属检测对象 code（逻辑 FK → inspection_objects，不强制）
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
-	Name                 string  `json:"name"`
-	Remark               *string `json:"remark,omitempty"`
-	SortOrder            int32   `json:"sortOrder"`
-	TenantId             string  `json:"tenantId"`
-	UpdatedAt            string  `json:"updatedAt"`
+
+	// Name 规格名称
+	Name string `json:"name"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionSpecialty defines model for InspectionSpecialty.
+// InspectionSpecialty 检测专项（能力字典顶层分类）
 type InspectionSpecialty struct {
-	Code       string `json:"code"`
-	CreatedAt  string `json:"createdAt"`
-	Enabled    bool   `json:"enabled"`
-	IsOfficial bool   `json:"isOfficial"`
-	Name       string `json:"name"`
+	// Code 专项 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Enabled 是否启用
+	Enabled bool `json:"enabled"`
+
+	// IsOfficial 是否官方专项
+	IsOfficial bool `json:"isOfficial"`
+
+	// Name 专项名称
+	Name string `json:"name"`
+
+	// OfficialNo 官方编号（资质认定证书附表编号等）
 	OfficialNo string `json:"officialNo"`
-	SortOrder  int32  `json:"sortOrder"`
-	UpdatedAt  string `json:"updatedAt"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// InspectionStandard defines model for InspectionStandard.
+// InspectionStandard 检测标准（试验方法/判定依据的标准条目，语料导入与手工维护双入口）
 type InspectionStandard struct {
-	Code             string                   `json:"code"`
-	CreatedAt        string                   `json:"createdAt"`
-	Name             string                   `json:"name"`
-	SortOrder        int32                    `json:"sortOrder"`
-	SourceDocumentId *string                  `json:"sourceDocumentId,omitempty"`
-	SourceHash       *string                  `json:"sourceHash,omitempty"`
-	Status           InspectionStandardStatus `json:"status"`
-	UpdatedAt        string                   `json:"updatedAt"`
-	Version          *string                  `json:"version,omitempty"`
+	// Code 标准 code（主键）
+	Code string `json:"code"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Name 标准名称（含编号，如 GB/T 50081-2019）
+	Name string `json:"name"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// SourceDocumentId 来源语料文档 ID（语料导入溯源；手工建为空）
+	SourceDocumentId *string `json:"sourceDocumentId,omitempty"`
+
+	// SourceHash 来源语料哈希（导入版本比对）
+	SourceHash *string `json:"sourceHash,omitempty"`
+
+	// Status 标准状态
+	Status InspectionStandardStatus `json:"status"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Version 版本号
+	Version *string `json:"version,omitempty"`
 }
 
-// InspectionStandardRole defines model for InspectionStandardRole.
+// InspectionStandardRole 检测标准角色（检测依据 / 判定依据）
 type InspectionStandardRole string
 
-// InspectionStandardStatus defines model for InspectionStandardStatus.
+// InspectionStandardStatus 检测标准状态
 type InspectionStandardStatus string
 
 // LoginRequest defines model for LoginRequest.
@@ -1276,49 +1609,88 @@ type OAuthGrantType string
 // OAuthResponseType defines model for OAuthResponseType.
 type OAuthResponseType string
 
-// ObjectParameterLink defines model for ObjectParameterLink.
+// ObjectParameterLink 项目↔参数关联行（携带资质等级与出处页码）
 type ObjectParameterLink struct {
-	InspectionObjectCode    string             `json:"inspectionObjectCode"`
-	InspectionParameterCode string             `json:"inspectionParameterCode"`
-	QualificationLevel      QualificationLevel `json:"qualificationLevel"`
-	Remark                  *string            `json:"remark,omitempty"`
-	SourcePage              *int32             `json:"sourcePage,omitempty"`
+	// InspectionObjectCode 检测项目 code
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// InspectionParameterCode 检测参数 code
+	InspectionParameterCode string `json:"inspectionParameterCode"`
+
+	// QualificationLevel 资质能力等级
+	QualificationLevel QualificationLevel `json:"qualificationLevel"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// SourcePage 标准原文出处页码
+	SourcePage *int32 `json:"sourcePage,omitempty"`
 }
 
-// ObjectReportNameLink defines model for ObjectReportNameLink.
+// ObjectReportNameLink 项目↔报告名称关联行
 type ObjectReportNameLink struct {
-	InspectionObjectCode string  `json:"inspectionObjectCode"`
-	Remark               *string `json:"remark,omitempty"`
-	ReportNameCode       string  `json:"reportNameCode"`
+	// InspectionObjectCode 检测项目 code
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// ReportNameCode 报告名称 code
+	ReportNameCode string `json:"reportNameCode"`
 }
 
-// ObjectStandardLink defines model for ObjectStandardLink.
+// ObjectStandardLink 项目↔标准关联行（role 区分检测/判定依据）
 type ObjectStandardLink struct {
-	InspectionObjectCode   string                 `json:"inspectionObjectCode"`
-	InspectionStandardCode string                 `json:"inspectionStandardCode"`
-	Remark                 *string                `json:"remark,omitempty"`
-	Role                   InspectionStandardRole `json:"role"`
+	// InspectionObjectCode 检测项目 code
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// InspectionStandardCode 检测标准 code
+	InspectionStandardCode string `json:"inspectionStandardCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// Role 标准角色
+	Role InspectionStandardRole `json:"role"`
 }
 
-// ParamInterface defines model for ParamInterface.
+// ParamInterface 参数界面（检测参数的动态采集表单定义，schema 驱动）
 type ParamInterface struct {
-	Code          string                  `json:"code"`
-	ComponentPath string                  `json:"componentPath"`
-	Config        *map[string]interface{} `json:"config,omitempty"`
-	CreatedAt     string                  `json:"createdAt"`
-	Description   *string                 `json:"description,omitempty"`
-	IsOfficial    *bool                   `json:"isOfficial,omitempty"`
-	Name          *string                 `json:"name,omitempty"`
-	SortOrder     int32                   `json:"sortOrder"`
-	UpdatedAt     string                  `json:"updatedAt"`
+	// Code 界面 code（主键）界面 code（主键）
+	Code string `json:"code"`
+
+	// Config 表单结构定义（Schema）：{ title?, fields[], computed?, params? }。
+	Config *map[string]interface{} `json:"config,omitempty"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Description 描述
+	Description *string `json:"description,omitempty"`
+
+	// Name 界面名称
+	Name *string `json:"name,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Version 表单结构版本，结构迭代升级用，服务端管理，缺省 1。
+	Version int32 `json:"version"`
 }
 
-// ParamInterfaceLink defines model for ParamInterfaceLink.
+// ParamInterfaceLink 参数↔界面关联行（可选挂报告名称与检测依据）
 type ParamInterfaceLink struct {
-	Config                  *map[string]interface{} `json:"config,omitempty"`
-	InspectionParameterCode string                  `json:"inspectionParameterCode"`
-	ParamInterfaceCode      string                  `json:"paramInterfaceCode"`
-	ReportNameCode          *string                 `json:"reportNameCode,omitempty"`
+	// InspectionParameterCode 检测参数 code
+	InspectionParameterCode string `json:"inspectionParameterCode"`
+
+	// InspectionStandardCode 绑定的检测依据 code，可空=不限依据。
+	InspectionStandardCode *string `json:"inspectionStandardCode,omitempty"`
+
+	// ParamInterfaceCode 参数界面 code
+	ParamInterfaceCode string `json:"paramInterfaceCode"`
+
+	// ReportNameCode 关联报告名称 code（可空）
+	ReportNameCode *string `json:"reportNameCode,omitempty"`
 }
 
 // PermissionSet defines model for PermissionSet.
@@ -1326,10 +1698,104 @@ type PermissionSet struct {
 	Permissions []string `json:"permissions"`
 }
 
-// QualificationLevel defines model for QualificationLevel.
+// PrintFieldSchemaMismatchError 字段键对账失败（缺键/多键对称差；400 锁形，附缺失键清单）。
+type PrintFieldSchemaMismatchError struct {
+	Code    PrintFieldSchemaMismatchErrorCode `json:"code"`
+	Message string                            `json:"message"`
+
+	// MissingKeys 缺失键全量清单（fail-fast 先于渲染给全量对账）
+	MissingKeys []string `json:"missingKeys"`
+}
+
+// PrintFieldSchemaMismatchErrorCode defines model for PrintFieldSchemaMismatchError.Code.
+type PrintFieldSchemaMismatchErrorCode string
+
+// PrintForbiddenError token 有效但缺 tenant_id claim（requireTenant 短路；403 锁形）。
+type PrintForbiddenError struct {
+	Code    PrintForbiddenErrorCode `json:"code"`
+	Message string                  `json:"message"`
+}
+
+// PrintForbiddenErrorCode defines model for PrintForbiddenError.Code.
+type PrintForbiddenErrorCode string
+
+// PrintRenderRequest render 请求体（A 案：fields 是不透明 map，键对账归服务端 400 对称差 fail-fast）。
+type PrintRenderRequest struct {
+	// Fields 字段键值表：值 = string | number | (string|number)[]（值类型 A 案；boolean/null/object → 400）
+	Fields map[string]PrintRenderRequest_Fields_AdditionalProperties `json:"fields"`
+
+	// TemplateCode 模板码（= 模板 PDF 文件名词干，如 "105"；未知 → 404 TEMPLATE_NOT_FOUND）
+	TemplateCode string `json:"templateCode"`
+}
+
+// PrintRenderRequestFields0 defines model for PrintRenderRequest.Fields.0.
+type PrintRenderRequestFields0 = string
+
+// PrintRenderRequestFields1 defines model for PrintRenderRequest.Fields.1.
+type PrintRenderRequestFields1 = float64
+
+// PrintRenderRequestFields2 defines model for PrintRenderRequest.Fields.2.
+type PrintRenderRequestFields2 = []PrintRenderRequest_Fields_2_Item
+
+// PrintRenderRequestFields20 defines model for PrintRenderRequest.Fields.2.0.
+type PrintRenderRequestFields20 = string
+
+// PrintRenderRequestFields21 defines model for PrintRenderRequest.Fields.2.1.
+type PrintRenderRequestFields21 = float64
+
+// PrintRenderRequest_Fields_2_Item defines model for PrintRenderRequest.Fields.2.Item.
+type PrintRenderRequest_Fields_2_Item struct {
+	union json.RawMessage
+}
+
+// PrintRenderRequest_Fields_AdditionalProperties defines model for PrintRenderRequest.fields.AdditionalProperties.
+type PrintRenderRequest_Fields_AdditionalProperties struct {
+	union json.RawMessage
+}
+
+// PrintTemplateManifestItem 模板清单单条（manifest 四字段；version ≥1）。
+type PrintTemplateManifestItem struct {
+	// Code 模板码（渲染面唯一键）
+	Code string `json:"code"`
+
+	// FileName 模板 PDF 文件名（RN templatePath 反查键）
+	FileName string `json:"fileName"`
+
+	// Name 模板显示名
+	Name string `json:"name"`
+
+	// Version 模板版本（manifest 声明，≥1）
+	Version int32 `json:"version"`
+}
+
+// PrintTemplateNotFoundError 未知模板码（render/schema 共用；404 锁形）。
+type PrintTemplateNotFoundError struct {
+	Code    PrintTemplateNotFoundErrorCode `json:"code"`
+	Message string                         `json:"message"`
+}
+
+// PrintTemplateNotFoundErrorCode defines model for PrintTemplateNotFoundError.Code.
+type PrintTemplateNotFoundErrorCode string
+
+// PrintTemplateSchema 模板字段键面（schema 端点响应；fieldKeys 启动期从 PDF AcroForm text 域派生，升序）。
+type PrintTemplateSchema struct {
+	Code      string   `json:"code"`
+	FieldKeys []string `json:"fieldKeys"`
+}
+
+// PrintUnauthorizedError Bearer 缺失/无效/不可解析（resource server entry point；401 锁形）。
+type PrintUnauthorizedError struct {
+	Code    PrintUnauthorizedErrorCode `json:"code"`
+	Message string                     `json:"message"`
+}
+
+// PrintUnauthorizedErrorCode defines model for PrintUnauthorizedError.Code.
+type PrintUnauthorizedErrorCode string
+
+// QualificationLevel 资质能力等级（项目-参数关联上标注）
 type QualificationLevel string
 
-// ReceiptResult defines model for ReceiptResult.
+// ReceiptResult 接样单检测结果
 type ReceiptResult string
 
 // RefreshTokenRequest defines model for RefreshTokenRequest.
@@ -1337,114 +1803,298 @@ type RefreshTokenRequest struct {
 	RefreshToken string `json:"refreshToken"`
 }
 
-// ReportNameParameterLink defines model for ReportNameParameterLink.
+// ReportNameInterface 报告名称级样品扩展属性界面（schema 驱动动态表单，采集数据落 samples.ext）
+type ReportNameInterface struct {
+	// Code 界面 code（主键）
+	Code string `json:"code"`
+
+	// Config 表单结构定义（Schema）：{ title?, fields[], computed?, params? }。
+	Config *map[string]interface{} `json:"config,omitempty"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Description 描述
+	Description *string `json:"description,omitempty"`
+
+	// Name 界面名称
+	Name *string `json:"name,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Version 表单结构版本，结构迭代升级用，服务端管理，缺省 1。
+	Version int32 `json:"version"`
+}
+
+// ReportNameInterfaceLink 报告名称↔界面关联行
+type ReportNameInterfaceLink struct {
+	// ReportNameCode 报告名称 code
+	ReportNameCode string `json:"reportNameCode"`
+
+	// ReportNameInterfaceCode 报告名称界面 code
+	ReportNameInterfaceCode string `json:"reportNameInterfaceCode"`
+}
+
+// ReportNameParameterLink 报告名称↔参数关联行
 type ReportNameParameterLink struct {
-	InspectionParameterCode string  `json:"inspectionParameterCode"`
-	Remark                  *string `json:"remark,omitempty"`
-	ReportNameCode          string  `json:"reportNameCode"`
+	// InspectionParameterCode 检测参数 code
+	InspectionParameterCode string `json:"inspectionParameterCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// ReportNameCode 报告名称 code
+	ReportNameCode string `json:"reportNameCode"`
 }
 
-// ReportNameStandardLink defines model for ReportNameStandardLink.
+// ReportNameStandardLink 报告名称↔标准关联行（role 区分检测/判定依据）
 type ReportNameStandardLink struct {
-	InspectionStandardCode string                 `json:"inspectionStandardCode"`
-	Remark                 *string                `json:"remark,omitempty"`
-	ReportNameCode         string                 `json:"reportNameCode"`
-	Role                   InspectionStandardRole `json:"role"`
+	// InspectionStandardCode 检测标准 code
+	InspectionStandardCode string `json:"inspectionStandardCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// ReportNameCode 报告名称 code
+	ReportNameCode string `json:"reportNameCode"`
+
+	// Role 标准角色
+	Role InspectionStandardRole `json:"role"`
 }
 
-// RequirementComparison defines model for RequirementComparison.
+// RequirementComparison 判定比较符
 type RequirementComparison string
 
-// RequirementJudgmentMode defines model for RequirementJudgmentMode.
+// RequirementJudgmentMode 判定模式
 type RequirementJudgmentMode string
 
-// RequirementValueType defines model for RequirementValueType.
+// RequirementValueType 技术要求值类型
 type RequirementValueType string
 
-// RequirementVerificationStatus defines model for RequirementVerificationStatus.
+// RequirementVerificationStatus 技术要求核验状态
 type RequirementVerificationStatus string
 
-// Sample defines model for Sample.
+// RetestMode 复验方式
+type RetestMode string
+
+// Sample 样品（挂在接样单下，数据录入与检测记录的载体）
 type Sample struct {
-	Age               *string           `json:"age,omitempty"`
-	ArrivalDate       *string           `json:"arrivalDate,omitempty"`
-	BatchNumber       *string           `json:"batchNumber,omitempty"`
-	Brand             *string           `json:"brand,omitempty"`
-	CreatedAt         string            `json:"createdAt"`
-	CuringCondition   *string           `json:"curingCondition,omitempty"`
-	Ext               map[string]string `json:"ext"`
-	Grade             *string           `json:"grade,omitempty"`
-	Id                string            `json:"id"`
-	Manufacturer      *string           `json:"manufacturer,omitempty"`
-	Model             *string           `json:"model,omitempty"`
-	ReceiptId         string            `json:"receiptId"`
-	Remark            *string           `json:"remark,omitempty"`
-	RepresentQuantity *string           `json:"representQuantity,omitempty"`
-	SampleCode        string            `json:"sampleCode"`
-	SampleName        *string           `json:"sampleName,omitempty"`
-	SampleQuantity    *string           `json:"sampleQuantity,omitempty"`
-	SamplingDate      *string           `json:"samplingDate,omitempty"`
-	Specification     *string           `json:"specification,omitempty"`
-	StructuralPart    *string           `json:"structuralPart,omitempty"`
-	SupplyUnit        *string           `json:"supplyUnit,omitempty"`
-	TenantId          string            `json:"tenantId"`
-	UpdatedAt         string            `json:"updatedAt"`
+	// ArrivalDate 进场日期
+	ArrivalDate *string `json:"arrivalDate,omitempty"`
+
+	// BatchNumber 批号
+	BatchNumber *string `json:"batchNumber,omitempty"`
+
+	// Brand 品牌（逻辑引用 M04 品牌码表）
+	Brand *string `json:"brand,omitempty"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Ext 扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此）
+	Ext map[string]string `json:"ext"`
+
+	// Grade 等级（逻辑引用 M04 等级码表）
+	Grade *string `json:"grade,omitempty"`
+
+	// Id 样品 ID
+	Id string `json:"id"`
+
+	// Manufacturer 生产单位
+	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// Model 型号（逻辑引用 M04 检测字典型号码表，不强制）
+	Model *string `json:"model,omitempty"`
+
+	// ReceiptId 所属接样单 ID（逻辑 FK → sample_receipts）
+	ReceiptId string `json:"receiptId"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// RepresentQuantity 代表数量（该样品代表的工程量，如 250 m³）
+	RepresentQuantity *string `json:"representQuantity,omitempty"`
+
+	// SampleCode 样品编号（业务唯一标识，如 YP-2026-0001）
+	SampleCode string `json:"sampleCode"`
+
+	// SampleName 样品名称
+	SampleName *string `json:"sampleName,omitempty"`
+
+	// SampleQuantity 样品数量
+	SampleQuantity *string `json:"sampleQuantity,omitempty"`
+
+	// SamplingDate 取样日期
+	SamplingDate *string `json:"samplingDate,omitempty"`
+
+	// Specification 规格（逻辑引用 M04 规格码表）
+	Specification *string `json:"specification,omitempty"`
+
+	// StructuralPart 结构部位
+	StructuralPart *string `json:"structuralPart,omitempty"`
+
+	// SupplyUnit 供应单位
+	SupplyUnit *string `json:"supplyUnit,omitempty"`
+
+	// TenantId 租户 ID
+	TenantId string `json:"tenantId"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
 }
 
-// SampleReceipt defines model for SampleReceipt.
+// SampleReceipt 接样单（M03 流程主实体，试验流程 8 阶段状态机 + 报告字段并入）
 type SampleReceipt struct {
-	AssigneeId             *string            `json:"assigneeId,omitempty"`
-	AssigneeName           *string            `json:"assigneeName,omitempty"`
-	BuildingUnit           *string            `json:"buildingUnit,omitempty"`
-	CategoryCode           string             `json:"categoryCode"`
-	ClientUnit             *string            `json:"clientUnit,omitempty"`
-	CommissionCode         string             `json:"commissionCode"`
-	CommissionDate         string             `json:"commissionDate"`
-	CommissionRegisterCode *string            `json:"commissionRegisterCode,omitempty"`
-	CommissionRegisterDate *string            `json:"commissionRegisterDate,omitempty"`
-	Conclusion             *string            `json:"conclusion,omitempty"`
-	ConstructionUnit       *string            `json:"constructionUnit,omitempty"`
-	ContractId             string             `json:"contractId"`
-	CreatedAt              string             `json:"createdAt"`
-	FlowHistory            []FlowHistoryEntry `json:"flowHistory"`
-	FlowStatus             FlowStatus         `json:"flowStatus"`
-	Id                     string             `json:"id"`
-	Inspector              *string            `json:"inspector,omitempty"`
-	InspectorPhone         *string            `json:"inspectorPhone,omitempty"`
-	IssuedAt               *string            `json:"issuedAt,omitempty"`
-	JudgmentBasis          *[]string          `json:"judgmentBasis,omitempty"`
-	LastSubmittedBy        *string            `json:"lastSubmittedBy,omitempty"`
-	MainEquipment          *string            `json:"mainEquipment,omitempty"`
-	OriginalRecordNo       *string            `json:"originalRecordNo,omitempty"`
-	PlannedTestDate        *string            `json:"plannedTestDate,omitempty"`
-	ProjectName            *string            `json:"projectName,omitempty"`
-	ReceivedBy             string             `json:"receivedBy"`
-	Remark                 *string            `json:"remark,omitempty"`
-	ReportCode             *string            `json:"reportCode,omitempty"`
-	ReportDate             *string            `json:"reportDate,omitempty"`
-	Result                 *ReceiptResult     `json:"result,omitempty"`
-	SampleSource           string             `json:"sampleSource"`
-	SamplingLocation       *string            `json:"samplingLocation,omitempty"`
-	SupervisorUnit         *string            `json:"supervisorUnit,omitempty"`
-	TenantId               string             `json:"tenantId"`
-	TestCategory           string             `json:"testCategory"`
-	TestEndDate            *string            `json:"testEndDate,omitempty"`
-	TestEnvironment        *string            `json:"testEnvironment,omitempty"`
-	TestOperator           *string            `json:"testOperator,omitempty"`
-	TestParameters         *[]string          `json:"testParameters,omitempty"`
-	TestStartDate          *string            `json:"testStartDate,omitempty"`
-	TestingBasis           *[]string          `json:"testingBasis,omitempty"`
-	UpdatedAt              string             `json:"updatedAt"`
-	Witness                *string            `json:"witness,omitempty"`
-	WitnessPhone           *string            `json:"witnessPhone,omitempty"`
-	WitnessUnit            *string            `json:"witnessUnit,omitempty"`
+	// AssigneeId 检测任务负责人 ID
+	AssigneeId *string `json:"assigneeId,omitempty"`
+
+	// AssigneeName 检测任务负责人姓名
+	AssigneeName *string `json:"assigneeName,omitempty"`
+
+	// BuildingUnit 建设单位
+	BuildingUnit *string `json:"buildingUnit,omitempty"`
+
+	// CategoryCode 检测类别 code（逻辑引用 M06 报告名称，不强制）
+	CategoryCode string `json:"categoryCode"`
+
+	// ClientUnit 委托单位
+	ClientUnit *string `json:"clientUnit,omitempty"`
+
+	// CommissionCode 委托编号
+	CommissionCode string `json:"commissionCode"`
+
+	// CommissionDate 委托日期
+	CommissionDate string `json:"commissionDate"`
+
+	// CommissionRegisterCode 委托登记编号
+	CommissionRegisterCode *string `json:"commissionRegisterCode,omitempty"`
+
+	// CommissionRegisterDate 委托登记日期
+	CommissionRegisterDate *string `json:"commissionRegisterDate,omitempty"`
+
+	// Conclusion 报告结论
+	Conclusion *string `json:"conclusion,omitempty"`
+
+	// ConstructionUnit 施工单位
+	ConstructionUnit *string `json:"constructionUnit,omitempty"`
+
+	// ContractId 所属合同 ID（逻辑 FK → contracts）
+	ContractId string `json:"contractId"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// FlowHistory 流程历史（动作流水，append-only）
+	FlowHistory []FlowHistoryEntry `json:"flowHistory"`
+
+	// FlowStatus 试验流程状态（8 阶段状态机）
+	FlowStatus FlowStatus `json:"flowStatus"`
+
+	// Id 接样单 ID
+	Id string `json:"id"`
+
+	// Inspector 取样人
+	Inspector *string `json:"inspector,omitempty"`
+
+	// InspectorPhone 取样人电话
+	InspectorPhone *string `json:"inspectorPhone,omitempty"`
+
+	// IssuedAt 报告签发时间
+	IssuedAt *string `json:"issuedAt,omitempty"`
+
+	// JudgmentBasis 判定依据标准 code 数组
+	JudgmentBasis *[]string `json:"judgmentBasis,omitempty"`
+
+	// LastSubmittedBy 最近一次提交人
+	LastSubmittedBy *string `json:"lastSubmittedBy,omitempty"`
+
+	// MainEquipment 主要设备
+	MainEquipment *string `json:"mainEquipment,omitempty"`
+
+	// OriginalRecordNo 原始记录编号
+	OriginalRecordNo *string `json:"originalRecordNo,omitempty"`
+
+	// PlannedTestDate 计划检测日期
+	PlannedTestDate *string `json:"plannedTestDate,omitempty"`
+
+	// ProjectName 工程名称
+	ProjectName *string `json:"projectName,omitempty"`
+
+	// ReceivedBy 接样人
+	ReceivedBy string `json:"receivedBy"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// ReportCode 报告编号
+	ReportCode *string `json:"reportCode,omitempty"`
+
+	// ReportDate 报告日期
+	ReportDate *string `json:"reportDate,omitempty"`
+
+	// Result 检测结果（通过/不通过/未评定）
+	Result *ReceiptResult `json:"result,omitempty"`
+
+	// RetestMode 复验方式
+	RetestMode *RetestMode `json:"retestMode,omitempty"`
+
+	// SampleSource 样品来源
+	SampleSource string `json:"sampleSource"`
+
+	// SamplingLocation 取样地点
+	SamplingLocation *string `json:"samplingLocation,omitempty"`
+
+	// SupervisorUnit 监理单位
+	SupervisorUnit *string `json:"supervisorUnit,omitempty"`
+
+	// TenantId 租户 ID
+	TenantId string `json:"tenantId"`
+
+	// TestCategory 检测类别（业务分类文案）
+	TestCategory string `json:"testCategory"`
+
+	// TestEndDate 检测结束日期
+	TestEndDate *string `json:"testEndDate,omitempty"`
+
+	// TestEnvironment 检测环境
+	TestEnvironment *string `json:"testEnvironment,omitempty"`
+
+	// TestOperator 检测人员
+	TestOperator *string `json:"testOperator,omitempty"`
+
+	// TestParameters 检测参数 code 数组
+	TestParameters *[]string `json:"testParameters,omitempty"`
+
+	// TestStartDate 检测开始日期
+	TestStartDate *string `json:"testStartDate,omitempty"`
+
+	// TestingBasis 检测依据标准 code 数组
+	TestingBasis *[]string `json:"testingBasis,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Witness 见证人
+	Witness *string `json:"witness,omitempty"`
+
+	// WitnessPhone 见证人电话
+	WitnessPhone *string `json:"witnessPhone,omitempty"`
+
+	// WitnessUnit 见证单位
+	WitnessUnit *string `json:"witnessUnit,omitempty"`
 }
 
-// SpecialtyObjectLink defines model for SpecialtyObjectLink.
+// SpecialtyObjectLink 专项↔项目关联行
 type SpecialtyObjectLink struct {
-	InspectionObjectCode    string  `json:"inspectionObjectCode"`
-	InspectionSpecialtyCode string  `json:"inspectionSpecialtyCode"`
-	Remark                  *string `json:"remark,omitempty"`
+	// InspectionObjectCode 检测项目 code
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// InspectionSpecialtyCode 检测专项 code
+	InspectionSpecialtyCode string `json:"inspectionSpecialtyCode"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
 }
 
 // SsoCallbackRequest defines model for SsoCallbackRequest.
@@ -1461,10 +2111,13 @@ type SsoRedirect struct {
 	State        string `json:"state"`
 }
 
-// StandardParameterLink defines model for StandardParameterLink.
+// StandardParameterLink 标准↔参数关联行（该标准下定义的参数）
 type StandardParameterLink struct {
+	// InspectionParameterCode 检测参数 code
 	InspectionParameterCode string `json:"inspectionParameterCode"`
-	InspectionStandardCode  string `json:"inspectionStandardCode"`
+
+	// InspectionStandardCode 检测标准 code
+	InspectionStandardCode string `json:"inspectionStandardCode"`
 }
 
 // SummaryColumn defines model for SummaryColumn.
@@ -1485,49 +2138,118 @@ type SwitchTenantRequest struct {
 	TenantId string `json:"tenantId"`
 }
 
-// TechnicalRequirement defines model for TechnicalRequirement.
+// TechnicalRequirement 技术要求（检测对象×参数×判定标准三元组的限值定义，复合主键）
 type TechnicalRequirement struct {
-	Brand                   *string                       `json:"brand,omitempty"`
-	Clause                  *string                       `json:"clause,omitempty"`
-	Comparison              RequirementComparison         `json:"comparison"`
-	Conditions              *string                       `json:"conditions,omitempty"`
-	CreatedAt               string                        `json:"createdAt"`
-	Expression              *string                       `json:"expression,omitempty"`
-	Grade                   *string                       `json:"grade,omitempty"`
-	InspectionObjectCode    string                        `json:"inspectionObjectCode"`
-	InspectionParameterCode string                        `json:"inspectionParameterCode"`
-	JudgmentMode            RequirementJudgmentMode       `json:"judgmentMode"`
-	JudgmentStandardCode    string                        `json:"judgmentStandardCode"`
-	MaxValue                *int32                        `json:"maxValue,omitempty"`
-	MinValue                *int32                        `json:"minValue,omitempty"`
-	Model                   *string                       `json:"model,omitempty"`
-	Remark                  *string                       `json:"remark,omitempty"`
-	Sieve                   *string                       `json:"sieve,omitempty"`
-	SortOrder               int32                         `json:"sortOrder"`
-	SourceHash              *string                       `json:"sourceHash,omitempty"`
-	SourcePage              *int32                        `json:"sourcePage,omitempty"`
-	Spec                    *string                       `json:"spec,omitempty"`
-	TargetValue             *string                       `json:"targetValue,omitempty"`
-	TenantId                string                        `json:"tenantId"`
-	Unit                    *string                       `json:"unit,omitempty"`
-	UpdatedAt               string                        `json:"updatedAt"`
-	ValueType               RequirementValueType          `json:"valueType"`
-	VerificationStatus      RequirementVerificationStatus `json:"verificationStatus"`
+	// Brand 适用品牌（逻辑引用 M04 品牌码表；空=不限）
+	Brand *string `json:"brand,omitempty"`
+
+	// Clause 标准原文条款号（溯源）
+	Clause *string `json:"clause,omitempty"`
+
+	// Comparison 判定比较符
+	Comparison RequirementComparison `json:"comparison"`
+
+	// Conditions 适用条件（条件表达式，命中才适用本要求）
+	Conditions *string `json:"conditions,omitempty"`
+
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Expression 求值表达式（formula 型）
+	Expression *string `json:"expression,omitempty"`
+
+	// Grade 适用等级（逻辑引用 M04 等级码表；空=不限）
+	Grade *string `json:"grade,omitempty"`
+
+	// InspectionObjectCode 检测对象 code（复合主键之一）
+	InspectionObjectCode string `json:"inspectionObjectCode"`
+
+	// InspectionParameterCode 检测参数 code（复合主键之一）
+	InspectionParameterCode string `json:"inspectionParameterCode"`
+
+	// JudgmentMode 判定模式
+	JudgmentMode RequirementJudgmentMode `json:"judgmentMode"`
+
+	// JudgmentStandardCode 判定依据标准 code（复合主键之一）
+	JudgmentStandardCode string `json:"judgmentStandardCode"`
+
+	// MaxValue 限值上界（numeric/range 用）
+	MaxValue *float32 `json:"maxValue,omitempty"`
+
+	// MinValue 限值下界（numeric/range 用；小数精度见 DB 列定义）
+	MinValue *float32 `json:"minValue,omitempty"`
+
+	// Model 适用型号（逻辑引用 M04 型号码表；空=不限）
+	Model *string `json:"model,omitempty"`
+
+	// Remark 备注
+	Remark *string `json:"remark,omitempty"`
+
+	// Sieve 筛孔/筛径等附加维度（如砂筛析）
+	Sieve *string `json:"sieve,omitempty"`
+
+	// SortOrder 排序号
+	SortOrder int32 `json:"sortOrder"`
+
+	// SourceHash 来源语料哈希（导入版本比对）
+	SourceHash *string `json:"sourceHash,omitempty"`
+
+	// SourcePage 标准原文出处页码（溯源）
+	SourcePage *int32 `json:"sourcePage,omitempty"`
+
+	// Spec 适用规格（逻辑引用 M04 规格码表；空=不限）
+	Spec *string `json:"spec,omitempty"`
+
+	// TargetValue 目标值（string 型要求的目标文案）
+	TargetValue *string `json:"targetValue,omitempty"`
+
+	// Unit 计量单位
+	Unit *string `json:"unit,omitempty"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// ValueType 值类型
+	ValueType RequirementValueType `json:"valueType"`
+
+	// VerificationStatus 核验状态
+	VerificationStatus RequirementVerificationStatus `json:"verificationStatus"`
 }
 
-// TestRecord defines model for TestRecord.
+// TestRecord 检测记录（样品 × 检测参数一条实测记录，动态表单采集原值落 ext）
 type TestRecord struct {
-	CreatedAt       string  `json:"createdAt"`
-	Id              string  `json:"id"`
-	ParameterCode   string  `json:"parameterCode"`
-	Requirement     string  `json:"requirement"`
-	RequirementCode *string `json:"requirementCode,omitempty"`
-	Result          string  `json:"result"`
-	SampleId        string  `json:"sampleId"`
-	StandardCode    *string `json:"standardCode,omitempty"`
-	TenantId        string  `json:"tenantId"`
-	UpdatedAt       string  `json:"updatedAt"`
-	Verdict         *string `json:"verdict,omitempty"`
+	// CreatedAt 创建时间
+	CreatedAt string `json:"createdAt"`
+
+	// Ext 动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。
+	Ext map[string]interface{} `json:"ext"`
+
+	// Id 记录 ID
+	Id string `json:"id"`
+
+	// ParameterCode 检测参数 code（逻辑引用 M06，不强制）
+	ParameterCode string `json:"parameterCode"`
+
+	// Requirement 技术要求快照（录入时点的要求文案，报告/列表直读）
+	Requirement string `json:"requirement"`
+
+	// Result 实测结果快照
+	Result string `json:"result"`
+
+	// SampleId 所属样品 ID（逻辑 FK → samples）
+	SampleId string `json:"sampleId"`
+
+	// StandardCode 检测依据标准 code（逻辑引用 M06，不强制）
+	StandardCode *string `json:"standardCode,omitempty"`
+
+	// TenantId 租户 ID
+	TenantId string `json:"tenantId"`
+
+	// UpdatedAt 更新时间
+	UpdatedAt string `json:"updatedAt"`
+
+	// Verdict 判定结论快照（自动/人工判定产物）
+	Verdict *string `json:"verdict,omitempty"`
 }
 
 // TokenStorageKeys 前端持久化 key 命名约定;后端契约不感知,但前端实现必须遵守
@@ -1557,20 +2279,19 @@ type TokenStorageKeysPermissionsCache string
 // TokenStorageKeysRefreshToken refresh token(与 accessToken 分存,便于隔离 XSS 影响面)
 type TokenStorageKeysRefreshToken string
 
-// UpdateCalculationMethodRequest defines model for UpdateCalculationMethodRequest.
+// UpdateCalculationMethodRequest 更新计算方法请求（主键两键不可改；仅传字段更新）
 type UpdateCalculationMethodRequest struct {
+	// AlgorithmType 计算算法类型
 	AlgorithmType       *CalculationAlgorithmType `json:"algorithmType,omitempty"`
 	Conditions          *string                   `json:"conditions,omitempty"`
 	Formula             *string                   `json:"formula,omitempty"`
 	Remark              *string                   `json:"remark,omitempty"`
-	ReportNameCode      *string                   `json:"reportNameCode,omitempty"`
 	RoundingRule        *string                   `json:"roundingRule,omitempty"`
 	SortOrder           *int32                    `json:"sortOrder,omitempty"`
-	SpecimenCount       *int32                    `json:"specimenCount,omitempty"`
 	TestingStandardCode *string                   `json:"testingStandardCode,omitempty"`
 }
 
-// UpdateCatalogEntryRequest defines model for UpdateCatalogEntryRequest.
+// UpdateCatalogEntryRequest 四码表通用更新请求（仅传字段更新；code 主键不可改）
 type UpdateCatalogEntryRequest struct {
 	InspectionObjectCode *string `json:"inspectionObjectCode,omitempty"`
 	Name                 *string `json:"name,omitempty"`
@@ -1578,28 +2299,30 @@ type UpdateCatalogEntryRequest struct {
 	SortOrder            *int32  `json:"sortOrder,omitempty"`
 }
 
-// UpdateContractRequest defines model for UpdateContractRequest.
+// UpdateContractRequest 更新合同请求（仅传字段更新，未传字段保持不变）
 type UpdateContractRequest struct {
-	BuildingUnit            *string         `json:"buildingUnit,omitempty"`
-	ClientUnit              *string         `json:"clientUnit,omitempty"`
-	ConstructionUnit        *string         `json:"constructionUnit,omitempty"`
-	ContactPerson           *string         `json:"contactPerson,omitempty"`
-	ContactPhone            *string         `json:"contactPhone,omitempty"`
-	ContractCode            *string         `json:"contractCode,omitempty"`
-	EntrustedDate           *string         `json:"entrustedDate,omitempty"`
-	InspectionPerson        *string         `json:"inspectionPerson,omitempty"`
-	InspectionPhone         *string         `json:"inspectionPhone,omitempty"`
-	InspectionSpecialtyCode *string         `json:"inspectionSpecialtyCode,omitempty"`
-	ProjectLocation         *string         `json:"projectLocation,omitempty"`
-	ProjectName             *string         `json:"projectName,omitempty"`
-	Status                  *ContractStatus `json:"status,omitempty"`
-	SupervisorUnit          *string         `json:"supervisorUnit,omitempty"`
-	Witness                 *string         `json:"witness,omitempty"`
-	WitnessPhone            *string         `json:"witnessPhone,omitempty"`
-	WitnessUnit             *string         `json:"witnessUnit,omitempty"`
+	BuildingUnit            *string `json:"buildingUnit,omitempty"`
+	ClientUnit              *string `json:"clientUnit,omitempty"`
+	ConstructionUnit        *string `json:"constructionUnit,omitempty"`
+	ContactPerson           *string `json:"contactPerson,omitempty"`
+	ContactPhone            *string `json:"contactPhone,omitempty"`
+	ContractCode            *string `json:"contractCode,omitempty"`
+	EntrustedDate           *string `json:"entrustedDate,omitempty"`
+	InspectionPerson        *string `json:"inspectionPerson,omitempty"`
+	InspectionPhone         *string `json:"inspectionPhone,omitempty"`
+	InspectionSpecialtyCode *string `json:"inspectionSpecialtyCode,omitempty"`
+	ProjectLocation         *string `json:"projectLocation,omitempty"`
+	ProjectName             *string `json:"projectName,omitempty"`
+
+	// Status 合同状态
+	Status         *ContractStatus `json:"status,omitempty"`
+	SupervisorUnit *string         `json:"supervisorUnit,omitempty"`
+	Witness        *string         `json:"witness,omitempty"`
+	WitnessPhone   *string         `json:"witnessPhone,omitempty"`
+	WitnessUnit    *string         `json:"witnessUnit,omitempty"`
 }
 
-// UpdateInspectionObjectRequest defines model for UpdateInspectionObjectRequest.
+// UpdateInspectionObjectRequest 更新检测项目请求（仅传字段更新；code 主键不可改）
 type UpdateInspectionObjectRequest struct {
 	Enabled                    *bool   `json:"enabled,omitempty"`
 	InspectionSpecialtyCode    *string `json:"inspectionSpecialtyCode,omitempty"`
@@ -1611,30 +2334,27 @@ type UpdateInspectionObjectRequest struct {
 	SourceProjectNo            *string `json:"sourceProjectNo,omitempty"`
 }
 
-// UpdateInspectionParameterRequest defines model for UpdateInspectionParameterRequest.
+// UpdateInspectionParameterRequest 更新检测参数请求（仅传字段更新；code 主键不可改）
 type UpdateInspectionParameterRequest struct {
-	Aliases       *[]string                      `json:"aliases,omitempty"`
-	CanonicalName *string                        `json:"canonicalName,omitempty"`
-	MethodText    *string                        `json:"methodText,omitempty"`
-	Name          *string                        `json:"name,omitempty"`
-	RawName       *string                        `json:"rawName,omitempty"`
-	SortOrder     *int32                         `json:"sortOrder,omitempty"`
-	SourceType    *InspectionParameterSourceType `json:"sourceType,omitempty"`
-	Unit          *string                        `json:"unit,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	SortOrder *int32  `json:"sortOrder,omitempty"`
+
+	// SourceType 检测参数来源类型
+	SourceType *InspectionParameterSourceType `json:"sourceType,omitempty"`
+	Unit       *string                        `json:"unit,omitempty"`
 }
 
-// UpdateInspectionReportNameRequest defines model for UpdateInspectionReportNameRequest.
+// UpdateInspectionReportNameRequest 更新报告名称请求（仅传字段更新；code 主键不可改）
 type UpdateInspectionReportNameRequest struct {
-	Description  *string        `json:"description,omitempty"`
-	ExtFields    *[]ExtFieldDef `json:"extFields,omitempty"`
-	FullName     *string        `json:"fullName,omitempty"`
-	Name         *string        `json:"name,omitempty"`
-	SortOrder    *int32         `json:"sortOrder,omitempty"`
-	SummaryName  *string        `json:"summaryName,omitempty"`
-	TemplatePath *string        `json:"templatePath,omitempty"`
+	Description  *string `json:"description,omitempty"`
+	FullName     *string `json:"fullName,omitempty"`
+	Name         *string `json:"name,omitempty"`
+	SortOrder    *int32  `json:"sortOrder,omitempty"`
+	SummaryName  *string `json:"summaryName,omitempty"`
+	TemplatePath *string `json:"templatePath,omitempty"`
 }
 
-// UpdateInspectionSpecialtyRequest defines model for UpdateInspectionSpecialtyRequest.
+// UpdateInspectionSpecialtyRequest 更新检测专项请求（仅传字段更新；code 主键不可改）
 type UpdateInspectionSpecialtyRequest struct {
 	Enabled    *bool   `json:"enabled,omitempty"`
 	IsOfficial *bool   `json:"isOfficial,omitempty"`
@@ -1643,32 +2363,40 @@ type UpdateInspectionSpecialtyRequest struct {
 	SortOrder  *int32  `json:"sortOrder,omitempty"`
 }
 
-// UpdateInspectionStandardRequest defines model for UpdateInspectionStandardRequest.
+// UpdateInspectionStandardRequest 更新检测标准请求（仅传字段更新；code 主键不可改）
 type UpdateInspectionStandardRequest struct {
-	Name             *string                   `json:"name,omitempty"`
-	SortOrder        *int32                    `json:"sortOrder,omitempty"`
-	SourceDocumentId *string                   `json:"sourceDocumentId,omitempty"`
-	SourceHash       *string                   `json:"sourceHash,omitempty"`
-	Status           *InspectionStandardStatus `json:"status,omitempty"`
-	Version          *string                   `json:"version,omitempty"`
+	Name             *string `json:"name,omitempty"`
+	SortOrder        *int32  `json:"sortOrder,omitempty"`
+	SourceDocumentId *string `json:"sourceDocumentId,omitempty"`
+	SourceHash       *string `json:"sourceHash,omitempty"`
+
+	// Status 检测标准状态
+	Status  *InspectionStandardStatus `json:"status,omitempty"`
+	Version *string                   `json:"version,omitempty"`
 }
 
-// UpdateParamInterfaceRequest defines model for UpdateParamInterfaceRequest.
+// UpdateParamInterfaceRequest 更新参数界面请求（仅传字段更新；code 主键不可改）
 type UpdateParamInterfaceRequest struct {
-	ComponentPath *string                 `json:"componentPath,omitempty"`
-	Config        *map[string]interface{} `json:"config,omitempty"`
-	Description   *string                 `json:"description,omitempty"`
-	IsOfficial    *bool                   `json:"isOfficial,omitempty"`
-	Name          *string                 `json:"name,omitempty"`
-	SortOrder     *int32                  `json:"sortOrder,omitempty"`
+	Config      *map[string]interface{} `json:"config,omitempty"`
+	Description *string                 `json:"description,omitempty"`
+	Name        *string                 `json:"name,omitempty"`
+	Version     *int32                  `json:"version,omitempty"`
 }
 
-// UpdateSampleExtRequest defines model for UpdateSampleExtRequest.
+// UpdateReportNameInterfaceRequest 更新报告名称界面请求（仅传字段更新；code 主键不可改）
+type UpdateReportNameInterfaceRequest struct {
+	Config      *map[string]interface{} `json:"config,omitempty"`
+	Description *string                 `json:"description,omitempty"`
+	Name        *string                 `json:"name,omitempty"`
+	Version     *int32                  `json:"version,omitempty"`
+}
+
+// UpdateSampleExtRequest 样品扩展属性整体替换请求（PUT 语义：整体覆盖，非合并）
 type UpdateSampleExtRequest struct {
 	Ext map[string]string `json:"ext"`
 }
 
-// UpdateSampleReceiptRequest defines model for UpdateSampleReceiptRequest.
+// UpdateSampleReceiptRequest 更新接样单请求（仅传字段更新，未传字段保持不变）
 type UpdateSampleReceiptRequest struct {
 	BuildingUnit           *string   `json:"buildingUnit,omitempty"`
 	CategoryCode           *string   `json:"categoryCode,omitempty"`
@@ -1687,28 +2415,29 @@ type UpdateSampleReceiptRequest struct {
 	ProjectName            *string   `json:"projectName,omitempty"`
 	ReceivedBy             *string   `json:"receivedBy,omitempty"`
 	Remark                 *string   `json:"remark,omitempty"`
-	SampleSource           *string   `json:"sampleSource,omitempty"`
-	SamplingLocation       *string   `json:"samplingLocation,omitempty"`
-	SupervisorUnit         *string   `json:"supervisorUnit,omitempty"`
-	TestCategory           *string   `json:"testCategory,omitempty"`
-	TestEndDate            *string   `json:"testEndDate,omitempty"`
-	TestEnvironment        *string   `json:"testEnvironment,omitempty"`
-	TestOperator           *string   `json:"testOperator,omitempty"`
-	TestParameters         *[]string `json:"testParameters,omitempty"`
-	TestStartDate          *string   `json:"testStartDate,omitempty"`
-	TestingBasis           *[]string `json:"testingBasis,omitempty"`
-	Witness                *string   `json:"witness,omitempty"`
-	WitnessPhone           *string   `json:"witnessPhone,omitempty"`
-	WitnessUnit            *string   `json:"witnessUnit,omitempty"`
+
+	// RetestMode 复验方式
+	RetestMode       *RetestMode `json:"retestMode,omitempty"`
+	SampleSource     *string     `json:"sampleSource,omitempty"`
+	SamplingLocation *string     `json:"samplingLocation,omitempty"`
+	SupervisorUnit   *string     `json:"supervisorUnit,omitempty"`
+	TestCategory     *string     `json:"testCategory,omitempty"`
+	TestEndDate      *string     `json:"testEndDate,omitempty"`
+	TestEnvironment  *string     `json:"testEnvironment,omitempty"`
+	TestOperator     *string     `json:"testOperator,omitempty"`
+	TestParameters   *[]string   `json:"testParameters,omitempty"`
+	TestStartDate    *string     `json:"testStartDate,omitempty"`
+	TestingBasis     *[]string   `json:"testingBasis,omitempty"`
+	Witness          *string     `json:"witness,omitempty"`
+	WitnessPhone     *string     `json:"witnessPhone,omitempty"`
+	WitnessUnit      *string     `json:"witnessUnit,omitempty"`
 }
 
-// UpdateSampleRequest defines model for UpdateSampleRequest.
+// UpdateSampleRequest 更新样品请求（仅传字段更新，未传字段保持不变）
 type UpdateSampleRequest struct {
-	Age               *string            `json:"age,omitempty"`
 	ArrivalDate       *string            `json:"arrivalDate,omitempty"`
 	BatchNumber       *string            `json:"batchNumber,omitempty"`
 	Brand             *string            `json:"brand,omitempty"`
-	CuringCondition   *string            `json:"curingCondition,omitempty"`
 	Ext               *map[string]string `json:"ext,omitempty"`
 	Grade             *string            `json:"grade,omitempty"`
 	Manufacturer      *string            `json:"manufacturer,omitempty"`
@@ -1725,39 +2454,47 @@ type UpdateSampleRequest struct {
 	SupplyUnit        *string            `json:"supplyUnit,omitempty"`
 }
 
-// UpdateTechnicalRequirementRequest defines model for UpdateTechnicalRequirementRequest.
+// UpdateTechnicalRequirementRequest 更新技术要求请求（复合主键三键定位、不可改；仅传字段更新）
 type UpdateTechnicalRequirementRequest struct {
-	Brand              *string                        `json:"brand,omitempty"`
-	Clause             *string                        `json:"clause,omitempty"`
-	Comparison         *RequirementComparison         `json:"comparison,omitempty"`
-	Conditions         *string                        `json:"conditions,omitempty"`
-	Expression         *string                        `json:"expression,omitempty"`
-	Grade              *string                        `json:"grade,omitempty"`
-	JudgmentMode       *RequirementJudgmentMode       `json:"judgmentMode,omitempty"`
-	MaxValue           *int32                         `json:"maxValue,omitempty"`
-	MinValue           *int32                         `json:"minValue,omitempty"`
-	Model              *string                        `json:"model,omitempty"`
-	Remark             *string                        `json:"remark,omitempty"`
-	Sieve              *string                        `json:"sieve,omitempty"`
-	SortOrder          *int32                         `json:"sortOrder,omitempty"`
-	SourceHash         *string                        `json:"sourceHash,omitempty"`
-	SourcePage         *int32                         `json:"sourcePage,omitempty"`
-	Spec               *string                        `json:"spec,omitempty"`
-	TargetValue        *string                        `json:"targetValue,omitempty"`
-	Unit               *string                        `json:"unit,omitempty"`
-	ValueType          *RequirementValueType          `json:"valueType,omitempty"`
+	Brand  *string `json:"brand,omitempty"`
+	Clause *string `json:"clause,omitempty"`
+
+	// Comparison 判定比较符
+	Comparison *RequirementComparison `json:"comparison,omitempty"`
+	Conditions *string                `json:"conditions,omitempty"`
+	Expression *string                `json:"expression,omitempty"`
+	Grade      *string                `json:"grade,omitempty"`
+
+	// JudgmentMode 判定模式
+	JudgmentMode *RequirementJudgmentMode `json:"judgmentMode,omitempty"`
+	MaxValue     *float32                 `json:"maxValue,omitempty"`
+	MinValue     *float32                 `json:"minValue,omitempty"`
+	Model        *string                  `json:"model,omitempty"`
+	Remark       *string                  `json:"remark,omitempty"`
+	Sieve        *string                  `json:"sieve,omitempty"`
+	SortOrder    *int32                   `json:"sortOrder,omitempty"`
+	SourceHash   *string                  `json:"sourceHash,omitempty"`
+	SourcePage   *int32                   `json:"sourcePage,omitempty"`
+	Spec         *string                  `json:"spec,omitempty"`
+	TargetValue  *string                  `json:"targetValue,omitempty"`
+	Unit         *string                  `json:"unit,omitempty"`
+
+	// ValueType 技术要求值类型
+	ValueType *RequirementValueType `json:"valueType,omitempty"`
+
+	// VerificationStatus 技术要求核验状态
 	VerificationStatus *RequirementVerificationStatus `json:"verificationStatus,omitempty"`
 }
 
-// UpdateTestRecordRequest defines model for UpdateTestRecordRequest.
+// UpdateTestRecordRequest 更新检测记录请求（仅传字段更新，未传字段保持不变）
 type UpdateTestRecordRequest struct {
-	ParameterCode   *string `json:"parameterCode,omitempty"`
-	Requirement     *string `json:"requirement,omitempty"`
-	RequirementCode *string `json:"requirementCode,omitempty"`
-	Result          *string `json:"result,omitempty"`
-	SampleId        *string `json:"sampleId,omitempty"`
-	StandardCode    *string `json:"standardCode,omitempty"`
-	Verdict         *string `json:"verdict,omitempty"`
+	Ext           *map[string]interface{} `json:"ext,omitempty"`
+	ParameterCode *string                 `json:"parameterCode,omitempty"`
+	Requirement   *string                 `json:"requirement,omitempty"`
+	Result        *string                 `json:"result,omitempty"`
+	SampleId      *string                 `json:"sampleId,omitempty"`
+	StandardCode  *string                 `json:"standardCode,omitempty"`
+	Verdict       *string                 `json:"verdict,omitempty"`
 }
 
 // AuthLogoutJSONBody defines parameters for AuthLogout.
@@ -1833,9 +2570,11 @@ type InspectionDictionaryListObjectParameterLinksParams struct {
 
 // InspectionDictionaryUnlinkObjectStandardJSONBody defines parameters for InspectionDictionaryUnlinkObjectStandard.
 type InspectionDictionaryUnlinkObjectStandardJSONBody struct {
-	InspectionObjectCode   string                 `json:"inspectionObjectCode"`
-	InspectionStandardCode string                 `json:"inspectionStandardCode"`
-	Role                   InspectionStandardRole `json:"role"`
+	InspectionObjectCode   string `json:"inspectionObjectCode"`
+	InspectionStandardCode string `json:"inspectionStandardCode"`
+
+	// Role 检测标准角色（检测依据 / 判定依据）
+	Role InspectionStandardRole `json:"role"`
 }
 
 // InspectionDictionaryListObjectStandardLinksParams defines parameters for InspectionDictionaryListObjectStandardLinks.
@@ -1915,6 +2654,25 @@ type ReceiptsListReceiptsParams struct {
 	Filter     *string     `form:"filter,omitempty" json:"filter,omitempty"`
 }
 
+// ReportNameInterfacesListReportNameInterfacesParams defines parameters for ReportNameInterfacesListReportNameInterfaces.
+type ReportNameInterfacesListReportNameInterfacesParams struct {
+	Page     *int32  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int32  `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	Keyword  *string `form:"keyword,omitempty" json:"keyword,omitempty"`
+}
+
+// ReportNameInterfacesUnlinkReportNameInterfaceJSONBody defines parameters for ReportNameInterfacesUnlinkReportNameInterface.
+type ReportNameInterfacesUnlinkReportNameInterfaceJSONBody struct {
+	ReportNameCode          string `json:"reportNameCode"`
+	ReportNameInterfaceCode string `json:"reportNameInterfaceCode"`
+}
+
+// ReportNameInterfacesListReportNameInterfaceLinksParams defines parameters for ReportNameInterfacesListReportNameInterfaceLinks.
+type ReportNameInterfacesListReportNameInterfaceLinksParams struct {
+	ReportNameCode          *string `form:"reportNameCode,omitempty" json:"reportNameCode,omitempty"`
+	ReportNameInterfaceCode *string `form:"reportNameInterfaceCode,omitempty" json:"reportNameInterfaceCode,omitempty"`
+}
+
 // ReportNamesListReportNamesParams defines parameters for ReportNamesListReportNames.
 type ReportNamesListReportNamesParams struct {
 	Page     *int32  `form:"page,omitempty" json:"page,omitempty"`
@@ -1948,9 +2706,11 @@ type ReportNamesListReportNameParameterLinksParams struct {
 
 // ReportNamesUnlinkReportNameStandardJSONBody defines parameters for ReportNamesUnlinkReportNameStandard.
 type ReportNamesUnlinkReportNameStandardJSONBody struct {
-	InspectionStandardCode string                 `json:"inspectionStandardCode"`
-	ReportNameCode         string                 `json:"reportNameCode"`
-	Role                   InspectionStandardRole `json:"role"`
+	InspectionStandardCode string `json:"inspectionStandardCode"`
+	ReportNameCode         string `json:"reportNameCode"`
+
+	// Role 检测标准角色（检测依据 / 判定依据）
+	Role InspectionStandardRole `json:"role"`
 }
 
 // ReportNamesListReportNameStandardLinksParams defines parameters for ReportNamesListReportNameStandardLinks.
@@ -2012,6 +2772,9 @@ type AuthSsoCallbackJSONRequestBody = SsoCallbackRequest
 
 // AuthSwitchTenantJSONRequestBody defines body for AuthSwitchTenant for application/json ContentType.
 type AuthSwitchTenantJSONRequestBody = SwitchTenantRequest
+
+// CalcEvaluateCalcJSONRequestBody defines body for CalcEvaluateCalc for application/json ContentType.
+type CalcEvaluateCalcJSONRequestBody = CalcEvaluateRequest
 
 // CalculationMethodsCreateCalculationMethodJSONRequestBody defines body for CalculationMethodsCreateCalculationMethod for application/json ContentType.
 type CalculationMethodsCreateCalculationMethodJSONRequestBody = CreateCalculationMethodRequest
@@ -2109,6 +2872,9 @@ type ParamInterfacesLinkParamInterfaceJSONRequestBody = ParamInterfaceLink
 // ParamInterfacesUpdateParamInterfaceJSONRequestBody defines body for ParamInterfacesUpdateParamInterface for application/json ContentType.
 type ParamInterfacesUpdateParamInterfaceJSONRequestBody = UpdateParamInterfaceRequest
 
+// PrintRenderPrintJSONRequestBody defines body for PrintRenderPrint for application/json ContentType.
+type PrintRenderPrintJSONRequestBody = PrintRenderRequest
+
 // ReceiptsCreateReceiptJSONRequestBody defines body for ReceiptsCreateReceipt for application/json ContentType.
 type ReceiptsCreateReceiptJSONRequestBody = CreateSampleReceiptRequest
 
@@ -2138,6 +2904,18 @@ type ReceiptsUpdateReceiptJSONRequestBody = UpdateSampleReceiptRequest
 
 // ReceiptsAssignTaskJSONRequestBody defines body for ReceiptsAssignTask for application/json ContentType.
 type ReceiptsAssignTaskJSONRequestBody = AssignTaskRequest
+
+// ReportNameInterfacesCreateReportNameInterfaceJSONRequestBody defines body for ReportNameInterfacesCreateReportNameInterface for application/json ContentType.
+type ReportNameInterfacesCreateReportNameInterfaceJSONRequestBody = CreateReportNameInterfaceRequest
+
+// ReportNameInterfacesUnlinkReportNameInterfaceJSONRequestBody defines body for ReportNameInterfacesUnlinkReportNameInterface for application/json ContentType.
+type ReportNameInterfacesUnlinkReportNameInterfaceJSONRequestBody ReportNameInterfacesUnlinkReportNameInterfaceJSONBody
+
+// ReportNameInterfacesLinkReportNameInterfaceJSONRequestBody defines body for ReportNameInterfacesLinkReportNameInterface for application/json ContentType.
+type ReportNameInterfacesLinkReportNameInterfaceJSONRequestBody = ReportNameInterfaceLink
+
+// ReportNameInterfacesUpdateReportNameInterfaceJSONRequestBody defines body for ReportNameInterfacesUpdateReportNameInterface for application/json ContentType.
+type ReportNameInterfacesUpdateReportNameInterfaceJSONRequestBody = UpdateReportNameInterfaceRequest
 
 // ReportNamesCreateReportNameJSONRequestBody defines body for ReportNamesCreateReportName for application/json ContentType.
 type ReportNamesCreateReportNameJSONRequestBody = CreateInspectionReportNameRequest
@@ -2360,6 +3138,156 @@ func (t *AuthState) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsPrintRenderRequestFields20 returns the union data inside the PrintRenderRequest_Fields_2_Item as a PrintRenderRequestFields20
+func (t PrintRenderRequest_Fields_2_Item) AsPrintRenderRequestFields20() (PrintRenderRequestFields20, error) {
+	var body PrintRenderRequestFields20
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPrintRenderRequestFields20 overwrites any union data inside the PrintRenderRequest_Fields_2_Item as the provided PrintRenderRequestFields20
+func (t *PrintRenderRequest_Fields_2_Item) FromPrintRenderRequestFields20(v PrintRenderRequestFields20) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePrintRenderRequestFields20 performs a merge with any union data inside the PrintRenderRequest_Fields_2_Item, using the provided PrintRenderRequestFields20
+func (t *PrintRenderRequest_Fields_2_Item) MergePrintRenderRequestFields20(v PrintRenderRequestFields20) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPrintRenderRequestFields21 returns the union data inside the PrintRenderRequest_Fields_2_Item as a PrintRenderRequestFields21
+func (t PrintRenderRequest_Fields_2_Item) AsPrintRenderRequestFields21() (PrintRenderRequestFields21, error) {
+	var body PrintRenderRequestFields21
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPrintRenderRequestFields21 overwrites any union data inside the PrintRenderRequest_Fields_2_Item as the provided PrintRenderRequestFields21
+func (t *PrintRenderRequest_Fields_2_Item) FromPrintRenderRequestFields21(v PrintRenderRequestFields21) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePrintRenderRequestFields21 performs a merge with any union data inside the PrintRenderRequest_Fields_2_Item, using the provided PrintRenderRequestFields21
+func (t *PrintRenderRequest_Fields_2_Item) MergePrintRenderRequestFields21(v PrintRenderRequestFields21) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PrintRenderRequest_Fields_2_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PrintRenderRequest_Fields_2_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPrintRenderRequestFields0 returns the union data inside the PrintRenderRequest_Fields_AdditionalProperties as a PrintRenderRequestFields0
+func (t PrintRenderRequest_Fields_AdditionalProperties) AsPrintRenderRequestFields0() (PrintRenderRequestFields0, error) {
+	var body PrintRenderRequestFields0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPrintRenderRequestFields0 overwrites any union data inside the PrintRenderRequest_Fields_AdditionalProperties as the provided PrintRenderRequestFields0
+func (t *PrintRenderRequest_Fields_AdditionalProperties) FromPrintRenderRequestFields0(v PrintRenderRequestFields0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePrintRenderRequestFields0 performs a merge with any union data inside the PrintRenderRequest_Fields_AdditionalProperties, using the provided PrintRenderRequestFields0
+func (t *PrintRenderRequest_Fields_AdditionalProperties) MergePrintRenderRequestFields0(v PrintRenderRequestFields0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPrintRenderRequestFields1 returns the union data inside the PrintRenderRequest_Fields_AdditionalProperties as a PrintRenderRequestFields1
+func (t PrintRenderRequest_Fields_AdditionalProperties) AsPrintRenderRequestFields1() (PrintRenderRequestFields1, error) {
+	var body PrintRenderRequestFields1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPrintRenderRequestFields1 overwrites any union data inside the PrintRenderRequest_Fields_AdditionalProperties as the provided PrintRenderRequestFields1
+func (t *PrintRenderRequest_Fields_AdditionalProperties) FromPrintRenderRequestFields1(v PrintRenderRequestFields1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePrintRenderRequestFields1 performs a merge with any union data inside the PrintRenderRequest_Fields_AdditionalProperties, using the provided PrintRenderRequestFields1
+func (t *PrintRenderRequest_Fields_AdditionalProperties) MergePrintRenderRequestFields1(v PrintRenderRequestFields1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPrintRenderRequestFields2 returns the union data inside the PrintRenderRequest_Fields_AdditionalProperties as a PrintRenderRequestFields2
+func (t PrintRenderRequest_Fields_AdditionalProperties) AsPrintRenderRequestFields2() (PrintRenderRequestFields2, error) {
+	var body PrintRenderRequestFields2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPrintRenderRequestFields2 overwrites any union data inside the PrintRenderRequest_Fields_AdditionalProperties as the provided PrintRenderRequestFields2
+func (t *PrintRenderRequest_Fields_AdditionalProperties) FromPrintRenderRequestFields2(v PrintRenderRequestFields2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePrintRenderRequestFields2 performs a merge with any union data inside the PrintRenderRequest_Fields_AdditionalProperties, using the provided PrintRenderRequestFields2
+func (t *PrintRenderRequest_Fields_AdditionalProperties) MergePrintRenderRequestFields2(v PrintRenderRequestFields2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PrintRenderRequest_Fields_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PrintRenderRequest_Fields_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
@@ -2395,6 +3323,12 @@ type ServerInterface interface {
 
 	// (POST /api/auth/switch-tenant)
 	AuthSwitchTenant(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/calc/evaluate)
+	CalcEvaluateCalc(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/calc/records/{recordId})
+	CalcGetCalcRecord(w http.ResponseWriter, r *http.Request, recordId string)
 
 	// (GET /api/calculation-methods)
 	CalculationMethodsListCalculationMethods(w http.ResponseWriter, r *http.Request, params CalculationMethodsListCalculationMethodsParams)
@@ -2582,6 +3516,15 @@ type ServerInterface interface {
 	// (PUT /api/param-interfaces/{code})
 	ParamInterfacesUpdateParamInterface(w http.ResponseWriter, r *http.Request, code string)
 
+	// (POST /api/print/render)
+	PrintRenderPrint(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/print/templates)
+	PrintListPrintTemplates(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/print/templates/{code}/schema)
+	PrintGetPrintTemplateSchema(w http.ResponseWriter, r *http.Request, code string)
+
 	// (GET /api/receipts)
 	ReceiptsListReceipts(w http.ResponseWriter, r *http.Request, params ReceiptsListReceiptsParams)
 
@@ -2623,6 +3566,30 @@ type ServerInterface interface {
 
 	// (PUT /api/receipts/{id}/task)
 	ReceiptsAssignTask(w http.ResponseWriter, r *http.Request, id string)
+
+	// (GET /api/report-name-interfaces)
+	ReportNameInterfacesListReportNameInterfaces(w http.ResponseWriter, r *http.Request, params ReportNameInterfacesListReportNameInterfacesParams)
+
+	// (POST /api/report-name-interfaces)
+	ReportNameInterfacesCreateReportNameInterface(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /api/report-name-interfaces/links)
+	ReportNameInterfacesUnlinkReportNameInterface(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/report-name-interfaces/links)
+	ReportNameInterfacesListReportNameInterfaceLinks(w http.ResponseWriter, r *http.Request, params ReportNameInterfacesListReportNameInterfaceLinksParams)
+
+	// (POST /api/report-name-interfaces/links)
+	ReportNameInterfacesLinkReportNameInterface(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /api/report-name-interfaces/{code})
+	ReportNameInterfacesDeleteReportNameInterface(w http.ResponseWriter, r *http.Request, code string)
+
+	// (GET /api/report-name-interfaces/{code})
+	ReportNameInterfacesGetReportNameInterface(w http.ResponseWriter, r *http.Request, code string)
+
+	// (PUT /api/report-name-interfaces/{code})
+	ReportNameInterfacesUpdateReportNameInterface(w http.ResponseWriter, r *http.Request, code string)
 
 	// (GET /api/report-names)
 	ReportNamesListReportNames(w http.ResponseWriter, r *http.Request, params ReportNamesListReportNamesParams)
@@ -2936,6 +3903,46 @@ func (siw *ServerInterfaceWrapper) AuthSwitchTenant(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AuthSwitchTenant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CalcEvaluateCalc operation middleware
+func (siw *ServerInterfaceWrapper) CalcEvaluateCalc(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CalcEvaluateCalc(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CalcGetCalcRecord operation middleware
+func (siw *ServerInterfaceWrapper) CalcGetCalcRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", r.PathValue("recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CalcGetCalcRecord(w, r, recordId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4873,6 +5880,60 @@ func (siw *ServerInterfaceWrapper) ParamInterfacesUpdateParamInterface(w http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// PrintRenderPrint operation middleware
+func (siw *ServerInterfaceWrapper) PrintRenderPrint(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PrintRenderPrint(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PrintListPrintTemplates operation middleware
+func (siw *ServerInterfaceWrapper) PrintListPrintTemplates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PrintListPrintTemplates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PrintGetPrintTemplateSchema operation middleware
+func (siw *ServerInterfaceWrapper) PrintGetPrintTemplateSchema(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PrintGetPrintTemplateSchema(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReceiptsListReceipts operation middleware
 func (siw *ServerInterfaceWrapper) ReceiptsListReceipts(w http.ResponseWriter, r *http.Request) {
 
@@ -5204,6 +6265,231 @@ func (siw *ServerInterfaceWrapper) ReceiptsAssignTask(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReceiptsAssignTask(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesListReportNameInterfaces operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesListReportNameInterfaces(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReportNameInterfacesListReportNameInterfacesParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "keyword" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "keyword", r.URL.Query(), &params.Keyword, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "keyword"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "keyword", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesListReportNameInterfaces(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesCreateReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesCreateReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesCreateReportNameInterface(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesUnlinkReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesUnlinkReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesUnlinkReportNameInterface(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesListReportNameInterfaceLinks operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesListReportNameInterfaceLinks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReportNameInterfacesListReportNameInterfaceLinksParams
+
+	// ------------- Optional query parameter "reportNameCode" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "reportNameCode", r.URL.Query(), &params.ReportNameCode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "reportNameCode"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportNameCode", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "reportNameInterfaceCode" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "reportNameInterfaceCode", r.URL.Query(), &params.ReportNameInterfaceCode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "reportNameInterfaceCode"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportNameInterfaceCode", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesListReportNameInterfaceLinks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesLinkReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesLinkReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesLinkReportNameInterface(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesDeleteReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesDeleteReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesDeleteReportNameInterface(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesGetReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesGetReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesGetReportNameInterface(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNameInterfacesUpdateReportNameInterface operation middleware
+func (siw *ServerInterfaceWrapper) ReportNameInterfacesUpdateReportNameInterface(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNameInterfacesUpdateReportNameInterface(w, r, code)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6388,6 +7674,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/sso/authorize", wrapper.AuthSsoAuthorize)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/sso/callback", wrapper.AuthSsoCallback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/switch-tenant", wrapper.AuthSwitchTenant)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/calc/evaluate", wrapper.CalcEvaluateCalc)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/calc/records/{recordId}", wrapper.CalcGetCalcRecord)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/calculation-methods", wrapper.CalculationMethodsListCalculationMethods)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/calculation-methods", wrapper.CalculationMethodsCreateCalculationMethod)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/calculation-methods/{inspectionObjectCode}/{inspectionParameterCode}", wrapper.CalculationMethodsDeleteCalculationMethod)
@@ -6450,6 +7738,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/param-interfaces/{code}", wrapper.ParamInterfacesDeleteParamInterface)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/param-interfaces/{code}", wrapper.ParamInterfacesGetParamInterface)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/param-interfaces/{code}", wrapper.ParamInterfacesUpdateParamInterface)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/print/render", wrapper.PrintRenderPrint)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/print/templates", wrapper.PrintListPrintTemplates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/print/templates/{code}/schema", wrapper.PrintGetPrintTemplateSchema)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/receipts", wrapper.ReceiptsListReceipts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/receipts", wrapper.ReceiptsCreateReceipt)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/receipts/approve/act", wrapper.ReceiptsActFlowApprove)
@@ -6464,6 +7755,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/receipts/{id}", wrapper.ReceiptsUpdateReceipt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/receipts/{id}/history", wrapper.ReceiptsGetReceiptHistory)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/receipts/{id}/task", wrapper.ReceiptsAssignTask)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/report-name-interfaces", wrapper.ReportNameInterfacesListReportNameInterfaces)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/report-name-interfaces", wrapper.ReportNameInterfacesCreateReportNameInterface)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/report-name-interfaces/links", wrapper.ReportNameInterfacesUnlinkReportNameInterface)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/report-name-interfaces/links", wrapper.ReportNameInterfacesListReportNameInterfaceLinks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/report-name-interfaces/links", wrapper.ReportNameInterfacesLinkReportNameInterface)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/report-name-interfaces/{code}", wrapper.ReportNameInterfacesDeleteReportNameInterface)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/report-name-interfaces/{code}", wrapper.ReportNameInterfacesGetReportNameInterface)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/report-name-interfaces/{code}", wrapper.ReportNameInterfacesUpdateReportNameInterface)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/report-names", wrapper.ReportNamesListReportNames)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/report-names", wrapper.ReportNamesCreateReportName)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/report-names/links/object", wrapper.ReportNamesUnlinkObjectReportName)

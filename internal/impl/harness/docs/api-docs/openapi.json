@@ -2,14 +2,18 @@
   "components": {
     "schemas": {
       "AssignTaskRequest": {
+        "description": "任务分配请求（分配/改派检测负责人）",
         "properties": {
           "assigneeId": {
+            "description": "负责人 ID",
             "type": "string"
           },
           "assigneeName": {
+            "description": "负责人姓名",
             "type": "string"
           },
           "plannedTestDate": {
+            "description": "计划检测日期",
             "type": "string"
           }
         },
@@ -316,7 +320,134 @@
         ],
         "type": "object"
       },
+      "CalcError": {
+        "properties": {
+          "code": {
+            "enum": [
+              "FORMULA_PARSE_ERROR",
+              "CONTEXT_KEY_MISSING",
+              "DIVIDE_BY_ZERO",
+              "NEGATIVE_RESULT"
+            ],
+            "type": "string"
+          },
+          "group": {
+            "description": "试件组序（逐组错误专用）",
+            "format": "int32",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "position": {
+            "description": "语法错位置（FORMULA_PARSE_ERROR 专用）",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "CalcEvaluateRequest": {
+        "properties": {
+          "contexts": {
+            "description": "每组试件一个上下文（实测值键值集）",
+            "items": {
+              "additionalProperties": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "judgmentStandardCode": {
+            "description": "判定依据标准码（tech_req.judgment_standard_code 选行键；2026-11-25 人裁：判定依据必填，缺省 400）",
+            "type": "string"
+          },
+          "parameterCode": {
+            "description": "检测参数码（calc_methods.inspection_parameter_code，服务端选行键之一）",
+            "type": "string"
+          },
+          "sample": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CalcSampleContext"
+              }
+            ],
+            "description": "样品属性上下文（裁定 3：techReq 行属性过滤）；缺省=零过滤"
+          },
+          "testingStandardCode": {
+            "description": "检测依据标准码（calc_methods.testing_standard_code 选行键；2026-11-25 人裁：可空——空时服务端按参数选行，obj 升序首个）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameterCode",
+          "judgmentStandardCode",
+          "contexts"
+        ],
+        "type": "object"
+      },
+      "CalcEvaluationResult": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/CalcError"
+            },
+            "type": "array"
+          },
+          "mean": {
+            "description": "有效组全精度均值；无有效组 = null（引擎不修约，展示口径归调用侧）",
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "strengths": {
+            "description": "逐组结果；无效组 = null（非 0，不兜 0）",
+            "items": {
+              "format": "double",
+              "nullable": true,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "verdict": {
+            "description": "\"合格\" | \"不合格\" | \"\"（mean null / techReq 缺失 / comparison 不命中 → \"\"）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strengths",
+          "mean",
+          "errors",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "CalcSampleContext": {
+        "description": "样品属性上下文（techReq 过滤维度；键缺失/空=该维度不过滤）",
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CalculationAlgorithmType": {
+        "description": "计算算法类型",
         "enum": [
           "simple_avg",
           "compressive_strength",
@@ -329,46 +460,55 @@
         "type": "string"
       },
       "CalculationMethod": {
+        "description": "检测对象 × 检测参数的计算方法（复合主键 inspectionObjectCode + inspectionParameterCode）",
         "properties": {
           "algorithmType": {
-            "$ref": "#/components/schemas/CalculationAlgorithmType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CalculationAlgorithmType"
+              }
+            ],
+            "description": "算法类型"
           },
           "conditions": {
+            "description": "适用条件（判定该计算方法是否命中的守卫表达式）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "formula": {
+            "description": "公式表达式（algorithmType=formula 时使用）",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "检测对象 code（复合主键之一）",
             "type": "string"
           },
           "inspectionParameterCode": {
+            "description": "检测参数 code（复合主键之一）",
             "type": "string"
           },
           "remark": {
-            "type": "string"
-          },
-          "reportNameCode": {
+            "description": "备注",
             "type": "string"
           },
           "roundingRule": {
+            "description": "修约规则（展示/判定前的数值修约口径）",
             "type": "string"
           },
           "sortOrder": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "specimenCount": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "testingStandardCode": {
+            "description": "检测依据标准 code（选行键之一，可空）",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
@@ -376,7 +516,6 @@
           "inspectionObjectCode",
           "inspectionParameterCode",
           "algorithmType",
-          "specimenCount",
           "sortOrder",
           "createdAt",
           "updatedAt"
@@ -384,68 +523,94 @@
         "type": "object"
       },
       "Contract": {
+        "description": "检测委托合同（M02 委托登记主实体）",
         "properties": {
           "buildingUnit": {
+            "description": "建设单位",
             "type": "string"
           },
           "clientUnit": {
+            "description": "委托单位",
             "type": "string"
           },
           "constructionUnit": {
+            "description": "施工单位",
             "type": "string"
           },
           "contactPerson": {
+            "description": "联系人",
             "type": "string"
           },
           "contactPhone": {
+            "description": "联系电话",
             "type": "string"
           },
           "contractCode": {
+            "description": "合同编号",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "entrustedDate": {
+            "description": "签订日期",
             "type": "string"
           },
           "id": {
+            "description": "合同 ID",
             "type": "string"
           },
           "inspectionPerson": {
+            "description": "送样人员",
             "type": "string"
           },
           "inspectionPhone": {
+            "description": "送样人员电话",
             "type": "string"
           },
           "inspectionSpecialtyCode": {
+            "description": "检测专项 code（逻辑引用 M06 检测专项，不强制）",
             "type": "string"
           },
           "projectLocation": {
+            "description": "工程地点",
             "type": "string"
           },
           "projectName": {
+            "description": "工程名称",
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/ContractStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContractStatus"
+              }
+            ],
+            "description": "合同状态"
           },
           "supervisorUnit": {
+            "description": "监理单位",
             "type": "string"
           },
           "tenantId": {
+            "description": "租户 ID",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           },
           "witness": {
+            "description": "见证人",
             "type": "string"
           },
           "witnessPhone": {
+            "description": "见证人电话",
             "type": "string"
           },
           "witnessUnit": {
+            "description": "见证单位",
             "type": "string"
           }
         },
@@ -465,6 +630,7 @@
         "type": "object"
       },
       "ContractStatus": {
+        "description": "合同状态",
         "enum": [
           "active",
           "archived"
@@ -472,6 +638,7 @@
         "type": "string"
       },
       "CreateCalculationMethodRequest": {
+        "description": "创建计算方法请求（复合主键两键必填；algorithmType 缺省由服务端定）",
         "properties": {
           "algorithmType": {
             "$ref": "#/components/schemas/CalculationAlgorithmType"
@@ -491,17 +658,10 @@
           "remark": {
             "type": "string"
           },
-          "reportNameCode": {
-            "type": "string"
-          },
           "roundingRule": {
             "type": "string"
           },
           "sortOrder": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "specimenCount": {
             "format": "int32",
             "type": "integer"
           },
@@ -516,6 +676,7 @@
         "type": "object"
       },
       "CreateCatalogEntryRequest": {
+        "description": "四码表通用创建请求（brand/model/spec/grade 四表同构复用）",
         "properties": {
           "code": {
             "type": "string"
@@ -541,6 +702,7 @@
         "type": "object"
       },
       "CreateContractRequest": {
+        "description": "创建合同请求（字段语义同 Contract 实体）",
         "properties": {
           "buildingUnit": {
             "type": "string"
@@ -605,6 +767,7 @@
         "type": "object"
       },
       "CreateInspectionObjectRequest": {
+        "description": "创建检测项目请求（字段语义同 InspectionObject 实体）",
         "properties": {
           "code": {
             "type": "string"
@@ -645,26 +808,12 @@
         "type": "object"
       },
       "CreateInspectionParameterRequest": {
+        "description": "创建检测参数请求（字段语义同 InspectionParameter 实体）",
         "properties": {
-          "aliases": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "canonicalName": {
-            "type": "string"
-          },
           "code": {
             "type": "string"
           },
-          "methodText": {
-            "type": "string"
-          },
           "name": {
-            "type": "string"
-          },
-          "rawName": {
             "type": "string"
           },
           "sortOrder": {
@@ -680,25 +829,18 @@
         },
         "required": [
           "code",
-          "name",
-          "rawName",
-          "canonicalName"
+          "name"
         ],
         "type": "object"
       },
       "CreateInspectionReportNameRequest": {
+        "description": "创建报告名称请求（字段语义同 InspectionReportName 实体）",
         "properties": {
           "code": {
             "type": "string"
           },
           "description": {
             "type": "string"
-          },
-          "extFields": {
-            "items": {
-              "$ref": "#/components/schemas/ExtFieldDef"
-            },
-            "type": "array"
           },
           "fullName": {
             "type": "string"
@@ -724,6 +866,7 @@
         "type": "object"
       },
       "CreateInspectionSpecialtyRequest": {
+        "description": "创建检测专项请求（字段语义同 InspectionSpecialty 实体）",
         "properties": {
           "code": {
             "type": "string"
@@ -753,6 +896,7 @@
         "type": "object"
       },
       "CreateInspectionStandardRequest": {
+        "description": "创建检测标准请求（字段语义同 InspectionStandard 实体）",
         "properties": {
           "code": {
             "type": "string"
@@ -784,11 +928,9 @@
         "type": "object"
       },
       "CreateParamInterfaceRequest": {
+        "description": "创建参数界面请求（字段语义同 ParamInterface 实体）",
         "properties": {
           "code": {
-            "type": "string"
-          },
-          "componentPath": {
             "type": "string"
           },
           "config": {
@@ -798,24 +940,47 @@
           "description": {
             "type": "string"
           },
-          "isOfficial": {
-            "type": "boolean"
-          },
           "name": {
             "type": "string"
           },
-          "sortOrder": {
+          "version": {
             "format": "int32",
             "type": "integer"
           }
         },
         "required": [
-          "code",
-          "componentPath"
+          "code"
+        ],
+        "type": "object"
+      },
+      "CreateReportNameInterfaceRequest": {
+        "description": "创建报告名称界面请求（字段语义同 ReportNameInterface 实体）",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code"
         ],
         "type": "object"
       },
       "CreateSampleReceiptRequest": {
+        "description": "创建接样单请求（字段语义同 SampleReceipt 实体；流程状态由服务端初始化）",
         "properties": {
           "buildingUnit": {
             "type": "string"
@@ -870,6 +1035,9 @@
           },
           "remark": {
             "type": "string"
+          },
+          "retestMode": {
+            "$ref": "#/components/schemas/RetestMode"
           },
           "sampleSource": {
             "type": "string"
@@ -929,10 +1097,8 @@
         "type": "object"
       },
       "CreateSampleRequest": {
+        "description": "创建样品请求（字段语义同 Sample 实体）",
         "properties": {
-          "age": {
-            "type": "string"
-          },
           "arrivalDate": {
             "type": "string"
           },
@@ -940,9 +1106,6 @@
             "type": "string"
           },
           "brand": {
-            "type": "string"
-          },
-          "curingCondition": {
             "type": "string"
           },
           "ext": {
@@ -998,6 +1161,7 @@
         "type": "object"
       },
       "CreateTechnicalRequirementRequest": {
+        "description": "创建技术要求请求（复合主键三键必填；字段语义同实体）",
         "properties": {
           "brand": {
             "type": "string"
@@ -1030,12 +1194,12 @@
             "type": "string"
           },
           "maxValue": {
-            "format": "int32",
-            "type": "integer"
+            "format": "decimal",
+            "type": "number"
           },
           "minValue": {
-            "format": "int32",
-            "type": "integer"
+            "format": "decimal",
+            "type": "number"
           },
           "model": {
             "type": "string"
@@ -1081,14 +1245,16 @@
         "type": "object"
       },
       "CreateTestRecordRequest": {
+        "description": "创建检测记录请求（字段语义同 TestRecord 实体）",
         "properties": {
+          "ext": {
+            "additionalProperties": {},
+            "type": "object"
+          },
           "parameterCode": {
             "type": "string"
           },
           "requirement": {
-            "type": "string"
-          },
-          "requirementCode": {
             "type": "string"
           },
           "result": {
@@ -1310,57 +1476,8 @@
         ],
         "type": "object"
       },
-      "ExtFieldDef": {
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "options": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "required": {
-            "type": "boolean"
-          },
-          "source": {
-            "$ref": "#/components/schemas/ExtFieldDefSource"
-          },
-          "tag": {
-            "type": "string"
-          },
-          "type": {
-            "$ref": "#/components/schemas/ExtFieldDefType"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "type"
-        ],
-        "type": "object"
-      },
-      "ExtFieldDefSource": {
-        "enum": [
-          "sample",
-          "receipt"
-        ],
-        "type": "string"
-      },
-      "ExtFieldDefType": {
-        "enum": [
-          "text",
-          "number",
-          "date",
-          "select"
-        ],
-        "type": "string"
-      },
       "FlowAction": {
+        "description": "流程动作",
         "enum": [
           "submit",
           "return",
@@ -1369,20 +1486,29 @@
         "type": "string"
       },
       "FlowActionRequest": {
+        "description": "流程批量动作请求（提交/退回/撤回，对 ids 逐单生效）",
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/FlowAction"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowAction"
+              }
+            ],
+            "description": "流程动作"
           },
           "ids": {
+            "description": "接样单 ID 列表",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "operator": {
+            "description": "操作人（写入流程历史）",
             "type": "string"
           },
           "reason": {
+            "description": "退回/撤回原因",
             "type": "string"
           }
         },
@@ -1394,17 +1520,26 @@
         "type": "object"
       },
       "FlowActionResult": {
+        "description": "流程批量动作逐单结果",
         "properties": {
           "flowStatus": {
-            "$ref": "#/components/schemas/FlowStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowStatus"
+              }
+            ],
+            "description": "动作后的流程状态"
           },
           "id": {
+            "description": "接样单 ID",
             "type": "string"
           },
           "message": {
+            "description": "失败原因（ok=false 时给出）",
             "type": "string"
           },
           "ok": {
+            "description": "本单动作是否成功",
             "type": "boolean"
           }
         },
@@ -1415,24 +1550,43 @@
         "type": "object"
       },
       "FlowHistoryEntry": {
+        "description": "流程历史条目（flow_history jsonb 数组元素，append-only）",
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/FlowAction"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowAction"
+              }
+            ],
+            "description": "动作类型"
           },
           "at": {
+            "description": "动作时间",
             "type": "string"
           },
           "from": {
-            "$ref": "#/components/schemas/FlowStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowStatus"
+              }
+            ],
+            "description": "动作前阶段"
           },
           "operator": {
+            "description": "操作人",
             "type": "string"
           },
           "reason": {
+            "description": "退回/撤回原因",
             "type": "string"
           },
           "to": {
-            "$ref": "#/components/schemas/FlowStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowStatus"
+              }
+            ],
+            "description": "动作后阶段"
           }
         },
         "required": [
@@ -1445,6 +1599,7 @@
         "type": "object"
       },
       "FlowStatus": {
+        "description": "试验流程 8 阶段状态",
         "enum": [
           "receiving",
           "task_assignment",
@@ -1482,36 +1637,40 @@
         "type": "object"
       },
       "InspectionBrand": {
+        "description": "品牌码表（M04 四码表之一）",
         "properties": {
           "code": {
+            "description": "品牌 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "归属检测对象 code（逻辑 FK → inspection_objects，不强制）",
             "type": "string"
           },
           "name": {
+            "description": "品牌名称",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
-          "tenantId": {
-            "type": "string"
-          },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
         "required": [
           "code",
-          "tenantId",
           "name",
           "sortOrder",
           "createdAt",
@@ -1520,36 +1679,40 @@
         "type": "object"
       },
       "InspectionGrade": {
+        "description": "等级码表（M04 四码表之一）",
         "properties": {
           "code": {
+            "description": "等级 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "归属检测对象 code（逻辑 FK → inspection_objects，不强制）",
             "type": "string"
           },
           "name": {
+            "description": "等级名称",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
-          "tenantId": {
-            "type": "string"
-          },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
         "required": [
           "code",
-          "tenantId",
           "name",
           "sortOrder",
           "createdAt",
@@ -1558,36 +1721,40 @@
         "type": "object"
       },
       "InspectionModel": {
+        "description": "型号码表（M04 四码表之一）",
         "properties": {
           "code": {
+            "description": "型号 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "归属检测对象 code（逻辑 FK → inspection_objects，不强制）",
             "type": "string"
           },
           "name": {
+            "description": "型号名称",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
-          "tenantId": {
-            "type": "string"
-          },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
         "required": [
           "code",
-          "tenantId",
           "name",
           "sortOrder",
           "createdAt",
@@ -1596,39 +1763,51 @@
         "type": "object"
       },
       "InspectionObject": {
+        "description": "检测项目（挂在专项下，来源标准原文的项目条目）",
         "properties": {
           "code": {
+            "description": "项目 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "enabled": {
+            "description": "是否启用",
             "type": "boolean"
           },
           "inspectionSpecialtyCode": {
+            "description": "所属检测专项 code（逻辑 FK → inspection_specialties）",
             "type": "string"
           },
           "isOfficial": {
+            "description": "是否官方项目",
             "type": "boolean"
           },
           "isOptionalForQualification": {
+            "description": "是否资质可选项目",
             "type": "boolean"
           },
           "name": {
+            "description": "项目名称",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "sourceProjectName": {
+            "description": "来源项目名称（标准原文条目名）",
             "type": "string"
           },
           "sourceProjectNo": {
+            "description": "来源项目编号（标准原文条目号）",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
@@ -1648,51 +1827,45 @@
         "type": "object"
       },
       "InspectionParameter": {
+        "description": "检测参数（最小检测粒度，计算方法/技术要求/检测记录的挂靠点）",
         "properties": {
-          "aliases": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "canonicalName": {
-            "type": "string"
-          },
           "code": {
+            "description": "参数 code（主键）",
             "type": "string"
           },
           "createdAt": {
-            "type": "string"
-          },
-          "methodText": {
+            "description": "创建时间",
             "type": "string"
           },
           "name": {
-            "type": "string"
-          },
-          "rawName": {
+            "description": "参数名称",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "sourceType": {
-            "$ref": "#/components/schemas/InspectionParameterSourceType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectionParameterSourceType"
+              }
+            ],
+            "description": "来源类型（官方/自建）"
           },
           "unit": {
+            "description": "计量单位",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
         "required": [
           "code",
           "name",
-          "rawName",
-          "canonicalName",
-          "aliases",
           "sourceType",
           "sortOrder",
           "createdAt",
@@ -1701,6 +1874,7 @@
         "type": "object"
       },
       "InspectionParameterSourceType": {
+        "description": "检测参数来源类型",
         "enum": [
           "official",
           "custom"
@@ -1708,39 +1882,43 @@
         "type": "string"
       },
       "InspectionReportName": {
+        "description": "报告名称（检测报告模板的字典条目，接样单 categoryCode 引用）",
         "properties": {
           "code": {
+            "description": "报告名称 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "description": {
+            "description": "描述",
             "type": "string"
           },
-          "extFields": {
-            "items": {
-              "$ref": "#/components/schemas/ExtFieldDef"
-            },
-            "type": "array"
-          },
           "fullName": {
+            "description": "报告全称",
             "type": "string"
           },
           "name": {
+            "description": "报告名称简称",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "summaryName": {
+            "description": "汇总表用名称",
             "type": "string"
           },
           "templatePath": {
+            "description": "报告模板路径",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
@@ -1754,36 +1932,40 @@
         "type": "object"
       },
       "InspectionSpec": {
+        "description": "规格码表（M04 四码表之一）",
         "properties": {
           "code": {
+            "description": "规格 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "归属检测对象 code（逻辑 FK → inspection_objects，不强制）",
             "type": "string"
           },
           "name": {
+            "description": "规格名称",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
-          "tenantId": {
-            "type": "string"
-          },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
         "required": [
           "code",
-          "tenantId",
           "name",
           "sortOrder",
           "createdAt",
@@ -1792,30 +1974,39 @@
         "type": "object"
       },
       "InspectionSpecialty": {
+        "description": "检测专项（能力字典顶层分类）",
         "properties": {
           "code": {
+            "description": "专项 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "enabled": {
+            "description": "是否启用",
             "type": "boolean"
           },
           "isOfficial": {
+            "description": "是否官方专项",
             "type": "boolean"
           },
           "name": {
+            "description": "专项名称",
             "type": "string"
           },
           "officialNo": {
+            "description": "官方编号（资质认定证书附表编号等）",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
@@ -1832,33 +2023,47 @@
         "type": "object"
       },
       "InspectionStandard": {
+        "description": "检测标准（试验方法/判定依据的标准条目，语料导入与手工维护双入口）",
         "properties": {
           "code": {
+            "description": "标准 code（主键）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "name": {
+            "description": "标准名称（含编号，如 GB/T 50081-2019）",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "sourceDocumentId": {
+            "description": "来源语料文档 ID（语料导入溯源；手工建为空）",
             "type": "string"
           },
           "sourceHash": {
+            "description": "来源语料哈希（导入版本比对）",
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/InspectionStandardStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectionStandardStatus"
+              }
+            ],
+            "description": "标准状态"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           },
           "version": {
+            "description": "版本号",
             "type": "string"
           }
         },
@@ -1873,6 +2078,7 @@
         "type": "object"
       },
       "InspectionStandardRole": {
+        "description": "检测标准角色（检测依据 / 判定依据）",
         "enum": [
           "TESTING",
           "JUDGMENT"
@@ -1880,6 +2086,7 @@
         "type": "string"
       },
       "InspectionStandardStatus": {
+        "description": "检测标准状态",
         "enum": [
           "active",
           "superseded",
@@ -2015,20 +2222,30 @@
         "type": "string"
       },
       "ObjectParameterLink": {
+        "description": "项目↔参数关联行（携带资质等级与出处页码）",
         "properties": {
           "inspectionObjectCode": {
+            "description": "检测项目 code",
             "type": "string"
           },
           "inspectionParameterCode": {
+            "description": "检测参数 code",
             "type": "string"
           },
           "qualificationLevel": {
-            "$ref": "#/components/schemas/QualificationLevel"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualificationLevel"
+              }
+            ],
+            "description": "资质能力等级"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sourcePage": {
+            "description": "标准原文出处页码",
             "format": "int32",
             "type": "integer"
           }
@@ -2041,14 +2258,18 @@
         "type": "object"
       },
       "ObjectReportNameLink": {
+        "description": "项目↔报告名称关联行",
         "properties": {
           "inspectionObjectCode": {
+            "description": "检测项目 code",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "reportNameCode": {
+            "description": "报告名称 code",
             "type": "string"
           }
         },
@@ -2059,18 +2280,27 @@
         "type": "object"
       },
       "ObjectStandardLink": {
+        "description": "项目↔标准关联行（role 区分检测/判定依据）",
         "properties": {
           "inspectionObjectCode": {
+            "description": "检测项目 code",
             "type": "string"
           },
           "inspectionStandardCode": {
+            "description": "检测标准 code",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "role": {
-            "$ref": "#/components/schemas/InspectionStandardRole"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectionStandardRole"
+              }
+            ],
+            "description": "标准角色"
           }
         },
         "required": [
@@ -2081,59 +2311,64 @@
         "type": "object"
       },
       "ParamInterface": {
+        "description": "参数界面（检测参数的动态采集表单定义，schema 驱动）",
         "properties": {
           "code": {
-            "type": "string"
-          },
-          "componentPath": {
+            "description": "界面 code（主键）界面 code（主键）",
             "type": "string"
           },
           "config": {
             "additionalProperties": {},
+            "description": "表单结构定义（Schema）：{ title?, fields[], computed?, params? }。",
             "type": "object"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "description": {
+            "description": "描述",
             "type": "string"
-          },
-          "isOfficial": {
-            "type": "boolean"
           },
           "name": {
+            "description": "界面名称",
             "type": "string"
-          },
-          "sortOrder": {
-            "format": "int32",
-            "type": "integer"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
+          },
+          "version": {
+            "description": "表单结构版本，结构迭代升级用，服务端管理，缺省 1。",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "code",
-          "componentPath",
-          "sortOrder",
+          "version",
           "createdAt",
           "updatedAt"
         ],
         "type": "object"
       },
       "ParamInterfaceLink": {
+        "description": "参数↔界面关联行（可选挂报告名称与检测依据）",
         "properties": {
-          "config": {
-            "additionalProperties": {},
-            "type": "object"
-          },
           "inspectionParameterCode": {
+            "description": "检测参数 code",
+            "type": "string"
+          },
+          "inspectionStandardCode": {
+            "description": "绑定的检测依据 code，可空=不限依据。",
             "type": "string"
           },
           "paramInterfaceCode": {
+            "description": "参数界面 code",
             "type": "string"
           },
           "reportNameCode": {
+            "description": "关联报告名称 code（可空）",
             "type": "string"
           }
         },
@@ -2157,7 +2392,183 @@
         ],
         "type": "object"
       },
+      "PrintFieldSchemaMismatchError": {
+        "description": "字段键对账失败（缺键/多键对称差；400 锁形，附缺失键清单）。",
+        "properties": {
+          "code": {
+            "enum": [
+              "FIELD_SCHEMA_MISMATCH"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "missingKeys": {
+            "description": "缺失键全量清单（fail-fast 先于渲染给全量对账）",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "missingKeys"
+        ],
+        "type": "object"
+      },
+      "PrintForbiddenError": {
+        "description": "token 有效但缺 tenant_id claim（requireTenant 短路；403 锁形）。",
+        "properties": {
+          "code": {
+            "enum": [
+              "FORBIDDEN"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "PrintRenderRequest": {
+        "description": "render 请求体（A 案：fields 是不透明 map，键对账归服务端 400 对称差 fail-fast）。",
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "format": "double",
+                  "type": "number"
+                },
+                {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "format": "double",
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "字段键值表：值 = string | number | (string|number)[]（值类型 A 案；boolean/null/object → 400）",
+            "type": "object"
+          },
+          "templateCode": {
+            "description": "模板码（= 模板 PDF 文件名词干，如 \"105\"；未知 → 404 TEMPLATE_NOT_FOUND）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "templateCode",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "PrintTemplateManifestItem": {
+        "description": "模板清单单条（manifest 四字段；version ≥1）。",
+        "properties": {
+          "code": {
+            "description": "模板码（渲染面唯一键）",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "模板 PDF 文件名（RN templatePath 反查键）",
+            "type": "string"
+          },
+          "name": {
+            "description": "模板显示名",
+            "type": "string"
+          },
+          "version": {
+            "description": "模板版本（manifest 声明，≥1）",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "fileName",
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
+      "PrintTemplateNotFoundError": {
+        "description": "未知模板码（render/schema 共用；404 锁形）。",
+        "properties": {
+          "code": {
+            "enum": [
+              "TEMPLATE_NOT_FOUND"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "PrintTemplateSchema": {
+        "description": "模板字段键面（schema 端点响应；fieldKeys 启动期从 PDF AcroForm text 域派生，升序）。",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "fieldKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "fieldKeys"
+        ],
+        "type": "object"
+      },
+      "PrintUnauthorizedError": {
+        "description": "Bearer 缺失/无效/不可解析（resource server entry point；401 锁形）。",
+        "properties": {
+          "code": {
+            "enum": [
+              "UNAUTHORIZED"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
       "QualificationLevel": {
+        "description": "资质能力等级（项目-参数关联上标注）",
         "enum": [
           "QUALIFIED",
           "RESTRICTED"
@@ -2165,6 +2576,7 @@
         "type": "string"
       },
       "ReceiptResult": {
+        "description": "接样单检测结果",
         "enum": [
           "pass",
           "fail",
@@ -2183,15 +2595,79 @@
         ],
         "type": "object"
       },
+      "ReportNameInterface": {
+        "description": "报告名称级样品扩展属性界面（schema 驱动动态表单，采集数据落 samples.ext）",
+        "properties": {
+          "code": {
+            "description": "界面 code（主键）",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": {},
+            "description": "表单结构定义（Schema）：{ title?, fields[], computed?, params? }。",
+            "type": "object"
+          },
+          "createdAt": {
+            "description": "创建时间",
+            "type": "string"
+          },
+          "description": {
+            "description": "描述",
+            "type": "string"
+          },
+          "name": {
+            "description": "界面名称",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "更新时间",
+            "type": "string"
+          },
+          "version": {
+            "description": "表单结构版本，结构迭代升级用，服务端管理，缺省 1。",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ReportNameInterfaceLink": {
+        "description": "报告名称↔界面关联行",
+        "properties": {
+          "reportNameCode": {
+            "description": "报告名称 code",
+            "type": "string"
+          },
+          "reportNameInterfaceCode": {
+            "description": "报告名称界面 code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reportNameCode",
+          "reportNameInterfaceCode"
+        ],
+        "type": "object"
+      },
       "ReportNameParameterLink": {
+        "description": "报告名称↔参数关联行",
         "properties": {
           "inspectionParameterCode": {
+            "description": "检测参数 code",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "reportNameCode": {
+            "description": "报告名称 code",
             "type": "string"
           }
         },
@@ -2202,18 +2678,27 @@
         "type": "object"
       },
       "ReportNameStandardLink": {
+        "description": "报告名称↔标准关联行（role 区分检测/判定依据）",
         "properties": {
           "inspectionStandardCode": {
+            "description": "检测标准 code",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "reportNameCode": {
+            "description": "报告名称 code",
             "type": "string"
           },
           "role": {
-            "$ref": "#/components/schemas/InspectionStandardRole"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectionStandardRole"
+              }
+            ],
+            "description": "标准角色"
           }
         },
         "required": [
@@ -2224,6 +2709,7 @@
         "type": "object"
       },
       "RequirementComparison": {
+        "description": "判定比较符",
         "enum": [
           "≥",
           "≤",
@@ -2234,6 +2720,7 @@
         "type": "string"
       },
       "RequirementJudgmentMode": {
+        "description": "判定模式",
         "enum": [
           "automatic",
           "manual"
@@ -2241,6 +2728,7 @@
         "type": "string"
       },
       "RequirementValueType": {
+        "description": "技术要求值类型",
         "enum": [
           "numeric",
           "string",
@@ -2251,6 +2739,7 @@
         "type": "string"
       },
       "RequirementVerificationStatus": {
+        "description": "技术要求核验状态",
         "enum": [
           "draft",
           "reviewed",
@@ -2259,78 +2748,103 @@
         ],
         "type": "string"
       },
+      "RetestMode": {
+        "description": "复验方式",
+        "enum": [
+          "none",
+          "double",
+          "original"
+        ],
+        "type": "string"
+      },
       "Sample": {
+        "description": "样品（挂在接样单下，数据录入与检测记录的载体）",
         "properties": {
-          "age": {
-            "type": "string"
-          },
           "arrivalDate": {
+            "description": "进场日期",
             "type": "string"
           },
           "batchNumber": {
+            "description": "批号",
             "type": "string"
           },
           "brand": {
+            "description": "品牌（逻辑引用 M04 品牌码表）",
             "type": "string"
           },
           "createdAt": {
-            "type": "string"
-          },
-          "curingCondition": {
+            "description": "创建时间",
             "type": "string"
           },
           "ext": {
             "additionalProperties": {
               "type": "string"
             },
+            "description": "扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此）",
             "type": "object"
           },
           "grade": {
+            "description": "等级（逻辑引用 M04 等级码表）",
             "type": "string"
           },
           "id": {
+            "description": "样品 ID",
             "type": "string"
           },
           "manufacturer": {
+            "description": "生产单位",
             "type": "string"
           },
           "model": {
+            "description": "型号（逻辑引用 M04 检测字典型号码表，不强制）",
             "type": "string"
           },
           "receiptId": {
+            "description": "所属接样单 ID（逻辑 FK → sample_receipts）",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "representQuantity": {
+            "description": "代表数量（该样品代表的工程量，如 250 m³）",
             "type": "string"
           },
           "sampleCode": {
+            "description": "样品编号（业务唯一标识，如 YP-2026-0001）",
             "type": "string"
           },
           "sampleName": {
+            "description": "样品名称",
             "type": "string"
           },
           "sampleQuantity": {
+            "description": "样品数量",
             "type": "string"
           },
           "samplingDate": {
+            "description": "取样日期",
             "type": "string"
           },
           "specification": {
+            "description": "规格（逻辑引用 M04 规格码表）",
             "type": "string"
           },
           "structuralPart": {
+            "description": "结构部位",
             "type": "string"
           },
           "supplyUnit": {
+            "description": "供应单位",
             "type": "string"
           },
           "tenantId": {
+            "description": "租户 ID",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           }
         },
@@ -2346,152 +2860,214 @@
         "type": "object"
       },
       "SampleReceipt": {
+        "description": "接样单（M03 流程主实体，试验流程 8 阶段状态机 + 报告字段并入）",
         "properties": {
           "assigneeId": {
+            "description": "检测任务负责人 ID",
             "type": "string"
           },
           "assigneeName": {
+            "description": "检测任务负责人姓名",
             "type": "string"
           },
           "buildingUnit": {
+            "description": "建设单位",
             "type": "string"
           },
           "categoryCode": {
+            "description": "检测类别 code（逻辑引用 M06 报告名称，不强制）",
             "type": "string"
           },
           "clientUnit": {
+            "description": "委托单位",
             "type": "string"
           },
           "commissionCode": {
+            "description": "委托编号",
             "type": "string"
           },
           "commissionDate": {
+            "description": "委托日期",
             "type": "string"
           },
           "commissionRegisterCode": {
+            "description": "委托登记编号",
             "type": "string"
           },
           "commissionRegisterDate": {
+            "description": "委托登记日期",
             "type": "string"
           },
           "conclusion": {
+            "description": "报告结论",
             "type": "string"
           },
           "constructionUnit": {
+            "description": "施工单位",
             "type": "string"
           },
           "contractId": {
+            "description": "所属合同 ID（逻辑 FK → contracts）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "flowHistory": {
+            "description": "流程历史（动作流水，append-only）",
             "items": {
               "$ref": "#/components/schemas/FlowHistoryEntry"
             },
             "type": "array"
           },
           "flowStatus": {
-            "$ref": "#/components/schemas/FlowStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlowStatus"
+              }
+            ],
+            "description": "试验流程状态（8 阶段状态机）"
           },
           "id": {
+            "description": "接样单 ID",
             "type": "string"
           },
           "inspector": {
+            "description": "取样人",
             "type": "string"
           },
           "inspectorPhone": {
+            "description": "取样人电话",
             "type": "string"
           },
           "issuedAt": {
+            "description": "报告签发时间",
             "type": "string"
           },
           "judgmentBasis": {
+            "description": "判定依据标准 code 数组",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "lastSubmittedBy": {
+            "description": "最近一次提交人",
             "type": "string"
           },
           "mainEquipment": {
+            "description": "主要设备",
             "type": "string"
           },
           "originalRecordNo": {
+            "description": "原始记录编号",
             "type": "string"
           },
           "plannedTestDate": {
+            "description": "计划检测日期",
             "type": "string"
           },
           "projectName": {
+            "description": "工程名称",
             "type": "string"
           },
           "receivedBy": {
+            "description": "接样人",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "reportCode": {
+            "description": "报告编号",
             "type": "string"
           },
           "reportDate": {
+            "description": "报告日期",
             "type": "string"
           },
           "result": {
-            "$ref": "#/components/schemas/ReceiptResult"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptResult"
+              }
+            ],
+            "description": "检测结果（通过/不通过/未评定）"
+          },
+          "retestMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RetestMode"
+              }
+            ],
+            "description": "复验方式"
           },
           "sampleSource": {
+            "description": "样品来源",
             "type": "string"
           },
           "samplingLocation": {
+            "description": "取样地点",
             "type": "string"
           },
           "supervisorUnit": {
+            "description": "监理单位",
             "type": "string"
           },
           "tenantId": {
+            "description": "租户 ID",
             "type": "string"
           },
           "testCategory": {
+            "description": "检测类别（业务分类文案）",
             "type": "string"
           },
           "testEndDate": {
+            "description": "检测结束日期",
             "type": "string"
           },
           "testEnvironment": {
+            "description": "检测环境",
             "type": "string"
           },
           "testOperator": {
+            "description": "检测人员",
             "type": "string"
           },
           "testParameters": {
+            "description": "检测参数 code 数组",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "testStartDate": {
+            "description": "检测开始日期",
             "type": "string"
           },
           "testingBasis": {
+            "description": "检测依据标准 code 数组",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           },
           "witness": {
+            "description": "见证人",
             "type": "string"
           },
           "witnessPhone": {
+            "description": "见证人电话",
             "type": "string"
           },
           "witnessUnit": {
+            "description": "见证单位",
             "type": "string"
           }
         },
@@ -2513,14 +3089,18 @@
         "type": "object"
       },
       "SpecialtyObjectLink": {
+        "description": "专项↔项目关联行",
         "properties": {
           "inspectionObjectCode": {
+            "description": "检测项目 code",
             "type": "string"
           },
           "inspectionSpecialtyCode": {
+            "description": "检测专项 code",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           }
         },
@@ -2569,11 +3149,14 @@
         "type": "object"
       },
       "StandardParameterLink": {
+        "description": "标准↔参数关联行（该标准下定义的参数）",
         "properties": {
           "inspectionParameterCode": {
+            "description": "检测参数 code",
             "type": "string"
           },
           "inspectionStandardCode": {
+            "description": "检测标准 code",
             "type": "string"
           }
         },
@@ -2638,92 +3221,130 @@
         "type": "object"
       },
       "TechnicalRequirement": {
+        "description": "技术要求（检测对象×参数×判定标准三元组的限值定义，复合主键）",
         "properties": {
           "brand": {
+            "description": "适用品牌（逻辑引用 M04 品牌码表；空=不限）",
             "type": "string"
           },
           "clause": {
+            "description": "标准原文条款号（溯源）",
             "type": "string"
           },
           "comparison": {
-            "$ref": "#/components/schemas/RequirementComparison"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementComparison"
+              }
+            ],
+            "description": "判定比较符"
           },
           "conditions": {
+            "description": "适用条件（条件表达式，命中才适用本要求）",
             "type": "string"
           },
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
           "expression": {
+            "description": "求值表达式（formula 型）",
             "type": "string"
           },
           "grade": {
+            "description": "适用等级（逻辑引用 M04 等级码表；空=不限）",
             "type": "string"
           },
           "inspectionObjectCode": {
+            "description": "检测对象 code（复合主键之一）",
             "type": "string"
           },
           "inspectionParameterCode": {
+            "description": "检测参数 code（复合主键之一）",
             "type": "string"
           },
           "judgmentMode": {
-            "$ref": "#/components/schemas/RequirementJudgmentMode"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementJudgmentMode"
+              }
+            ],
+            "description": "判定模式"
           },
           "judgmentStandardCode": {
+            "description": "判定依据标准 code（复合主键之一）",
             "type": "string"
           },
           "maxValue": {
-            "format": "int32",
-            "type": "integer"
+            "description": "限值上界（numeric/range 用）",
+            "format": "decimal",
+            "type": "number"
           },
           "minValue": {
-            "format": "int32",
-            "type": "integer"
+            "description": "限值下界（numeric/range 用；小数精度见 DB 列定义）",
+            "format": "decimal",
+            "type": "number"
           },
           "model": {
+            "description": "适用型号（逻辑引用 M04 型号码表；空=不限）",
             "type": "string"
           },
           "remark": {
+            "description": "备注",
             "type": "string"
           },
           "sieve": {
+            "description": "筛孔/筛径等附加维度（如砂筛析）",
             "type": "string"
           },
           "sortOrder": {
+            "description": "排序号",
             "format": "int32",
             "type": "integer"
           },
           "sourceHash": {
+            "description": "来源语料哈希（导入版本比对）",
             "type": "string"
           },
           "sourcePage": {
+            "description": "标准原文出处页码（溯源）",
             "format": "int32",
             "type": "integer"
           },
           "spec": {
+            "description": "适用规格（逻辑引用 M04 规格码表；空=不限）",
             "type": "string"
           },
           "targetValue": {
-            "type": "string"
-          },
-          "tenantId": {
+            "description": "目标值（string 型要求的目标文案）",
             "type": "string"
           },
           "unit": {
+            "description": "计量单位",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           },
           "valueType": {
-            "$ref": "#/components/schemas/RequirementValueType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementValueType"
+              }
+            ],
+            "description": "值类型"
           },
           "verificationStatus": {
-            "$ref": "#/components/schemas/RequirementVerificationStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementVerificationStatus"
+              }
+            ],
+            "description": "核验状态"
           }
         },
         "required": [
-          "tenantId",
           "inspectionObjectCode",
           "inspectionParameterCode",
           "judgmentStandardCode",
@@ -2738,38 +3359,51 @@
         "type": "object"
       },
       "TestRecord": {
+        "description": "检测记录（样品 × 检测参数一条实测记录，动态表单采集原值落 ext）",
         "properties": {
           "createdAt": {
+            "description": "创建时间",
             "type": "string"
           },
+          "ext": {
+            "additionalProperties": {},
+            "description": "动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。",
+            "type": "object"
+          },
           "id": {
+            "description": "记录 ID",
             "type": "string"
           },
           "parameterCode": {
+            "description": "检测参数 code（逻辑引用 M06，不强制）",
             "type": "string"
           },
           "requirement": {
-            "type": "string"
-          },
-          "requirementCode": {
+            "description": "技术要求快照（录入时点的要求文案，报告/列表直读）",
             "type": "string"
           },
           "result": {
+            "description": "实测结果快照",
             "type": "string"
           },
           "sampleId": {
+            "description": "所属样品 ID（逻辑 FK → samples）",
             "type": "string"
           },
           "standardCode": {
+            "description": "检测依据标准 code（逻辑引用 M06，不强制）",
             "type": "string"
           },
           "tenantId": {
+            "description": "租户 ID",
             "type": "string"
           },
           "updatedAt": {
+            "description": "更新时间",
             "type": "string"
           },
           "verdict": {
+            "description": "判定结论快照（自动/人工判定产物）",
             "type": "string"
           }
         },
@@ -2778,6 +3412,7 @@
           "tenantId",
           "sampleId",
           "parameterCode",
+          "ext",
           "requirement",
           "result",
           "createdAt",
@@ -2826,6 +3461,7 @@
         "type": "object"
       },
       "UpdateCalculationMethodRequest": {
+        "description": "更新计算方法请求（主键两键不可改；仅传字段更新）",
         "properties": {
           "algorithmType": {
             "$ref": "#/components/schemas/CalculationAlgorithmType"
@@ -2839,17 +3475,10 @@
           "remark": {
             "type": "string"
           },
-          "reportNameCode": {
-            "type": "string"
-          },
           "roundingRule": {
             "type": "string"
           },
           "sortOrder": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "specimenCount": {
             "format": "int32",
             "type": "integer"
           },
@@ -2860,6 +3489,7 @@
         "type": "object"
       },
       "UpdateCatalogEntryRequest": {
+        "description": "四码表通用更新请求（仅传字段更新；code 主键不可改）",
         "properties": {
           "inspectionObjectCode": {
             "type": "string"
@@ -2878,6 +3508,7 @@
         "type": "object"
       },
       "UpdateContractRequest": {
+        "description": "更新合同请求（仅传字段更新，未传字段保持不变）",
         "properties": {
           "buildingUnit": {
             "type": "string"
@@ -2934,6 +3565,7 @@
         "type": "object"
       },
       "UpdateInspectionObjectRequest": {
+        "description": "更新检测项目请求（仅传字段更新；code 主键不可改）",
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -2964,23 +3596,9 @@
         "type": "object"
       },
       "UpdateInspectionParameterRequest": {
+        "description": "更新检测参数请求（仅传字段更新；code 主键不可改）",
         "properties": {
-          "aliases": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "canonicalName": {
-            "type": "string"
-          },
-          "methodText": {
-            "type": "string"
-          },
           "name": {
-            "type": "string"
-          },
-          "rawName": {
             "type": "string"
           },
           "sortOrder": {
@@ -2997,15 +3615,10 @@
         "type": "object"
       },
       "UpdateInspectionReportNameRequest": {
+        "description": "更新报告名称请求（仅传字段更新；code 主键不可改）",
         "properties": {
           "description": {
             "type": "string"
-          },
-          "extFields": {
-            "items": {
-              "$ref": "#/components/schemas/ExtFieldDef"
-            },
-            "type": "array"
           },
           "fullName": {
             "type": "string"
@@ -3027,6 +3640,7 @@
         "type": "object"
       },
       "UpdateInspectionSpecialtyRequest": {
+        "description": "更新检测专项请求（仅传字段更新；code 主键不可改）",
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -3048,6 +3662,7 @@
         "type": "object"
       },
       "UpdateInspectionStandardRequest": {
+        "description": "更新检测标准请求（仅传字段更新；code 主键不可改）",
         "properties": {
           "name": {
             "type": "string"
@@ -3072,10 +3687,8 @@
         "type": "object"
       },
       "UpdateParamInterfaceRequest": {
+        "description": "更新参数界面请求（仅传字段更新；code 主键不可改）",
         "properties": {
-          "componentPath": {
-            "type": "string"
-          },
           "config": {
             "additionalProperties": {},
             "type": "object"
@@ -3083,13 +3696,30 @@
           "description": {
             "type": "string"
           },
-          "isOfficial": {
-            "type": "boolean"
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateReportNameInterfaceRequest": {
+        "description": "更新报告名称界面请求（仅传字段更新；code 主键不可改）",
+        "properties": {
+          "config": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "description": {
+            "type": "string"
           },
           "name": {
             "type": "string"
           },
-          "sortOrder": {
+          "version": {
             "format": "int32",
             "type": "integer"
           }
@@ -3097,6 +3727,7 @@
         "type": "object"
       },
       "UpdateSampleExtRequest": {
+        "description": "样品扩展属性整体替换请求（PUT 语义：整体覆盖，非合并）",
         "properties": {
           "ext": {
             "additionalProperties": {
@@ -3111,6 +3742,7 @@
         "type": "object"
       },
       "UpdateSampleReceiptRequest": {
+        "description": "更新接样单请求（仅传字段更新，未传字段保持不变）",
         "properties": {
           "buildingUnit": {
             "type": "string"
@@ -3166,6 +3798,9 @@
           "remark": {
             "type": "string"
           },
+          "retestMode": {
+            "$ref": "#/components/schemas/RetestMode"
+          },
           "sampleSource": {
             "type": "string"
           },
@@ -3215,10 +3850,8 @@
         "type": "object"
       },
       "UpdateSampleRequest": {
+        "description": "更新样品请求（仅传字段更新，未传字段保持不变）",
         "properties": {
-          "age": {
-            "type": "string"
-          },
           "arrivalDate": {
             "type": "string"
           },
@@ -3226,9 +3859,6 @@
             "type": "string"
           },
           "brand": {
-            "type": "string"
-          },
-          "curingCondition": {
             "type": "string"
           },
           "ext": {
@@ -3280,6 +3910,7 @@
         "type": "object"
       },
       "UpdateTechnicalRequirementRequest": {
+        "description": "更新技术要求请求（复合主键三键定位、不可改；仅传字段更新）",
         "properties": {
           "brand": {
             "type": "string"
@@ -3303,12 +3934,12 @@
             "$ref": "#/components/schemas/RequirementJudgmentMode"
           },
           "maxValue": {
-            "format": "int32",
-            "type": "integer"
+            "format": "decimal",
+            "type": "number"
           },
           "minValue": {
-            "format": "int32",
-            "type": "integer"
+            "format": "decimal",
+            "type": "number"
           },
           "model": {
             "type": "string"
@@ -3349,14 +3980,16 @@
         "type": "object"
       },
       "UpdateTestRecordRequest": {
+        "description": "更新检测记录请求（仅传字段更新，未传字段保持不变）",
         "properties": {
+          "ext": {
+            "additionalProperties": {},
+            "type": "object"
+          },
           "parameterCode": {
             "type": "string"
           },
           "requirement": {
-            "type": "string"
-          },
-          "requirementCode": {
             "type": "string"
           },
           "result": {
@@ -3812,6 +4445,87 @@
         },
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/calc/evaluate": {
+      "post": {
+        "operationId": "Calc_evaluateCalc",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalcEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcEvaluationResult"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "calc"
+        ]
+      }
+    },
+    "/api/calc/records/{recordId}": {
+      "get": {
+        "operationId": "Calc_getCalcRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recordId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcEvaluationResult"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "calc"
         ]
       }
     },
@@ -7084,6 +7798,182 @@
         ]
       }
     },
+    "/api/print/render": {
+      "post": {
+        "operationId": "Print_renderPrint",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintRenderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "render 成功响应：application/pdf 二进制（拍平成品 PDF 字节流）。"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintFieldSchemaMismatchError"
+                }
+              }
+            },
+            "description": "字段键对账失败（缺键/多键对称差；400 锁形，附缺失键清单）。"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintUnauthorizedError"
+                }
+              }
+            },
+            "description": "Bearer 缺失/无效/不可解析（resource server entry point；401 锁形）。"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintForbiddenError"
+                }
+              }
+            },
+            "description": "token 有效但缺 tenant_id claim（requireTenant 短路；403 锁形）。"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintTemplateNotFoundError"
+                }
+              }
+            },
+            "description": "未知模板码（render/schema 共用；404 锁形）。"
+          }
+        },
+        "tags": [
+          "print"
+        ]
+      }
+    },
+    "/api/print/templates": {
+      "get": {
+        "operationId": "Print_listPrintTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PrintTemplateManifestItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintUnauthorizedError"
+                }
+              }
+            },
+            "description": "Bearer 缺失/无效/不可解析（resource server entry point；401 锁形）。"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintForbiddenError"
+                }
+              }
+            },
+            "description": "token 有效但缺 tenant_id claim（requireTenant 短路；403 锁形）。"
+          }
+        },
+        "tags": [
+          "print"
+        ]
+      }
+    },
+    "/api/print/templates/{code}/schema": {
+      "get": {
+        "operationId": "Print_getPrintTemplateSchema",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintTemplateSchema"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintUnauthorizedError"
+                }
+              }
+            },
+            "description": "Bearer 缺失/无效/不可解析（resource server entry point；401 锁形）。"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintForbiddenError"
+                }
+              }
+            },
+            "description": "token 有效但缺 tenant_id claim（requireTenant 短路；403 锁形）。"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintTemplateNotFoundError"
+                }
+              }
+            },
+            "description": "未知模板码（render/schema 共用；404 锁形）。"
+          }
+        },
+        "tags": [
+          "print"
+        ]
+      }
+    },
     "/api/receipts": {
       "get": {
         "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
@@ -7761,6 +8651,414 @@
         },
         "tags": [
           "receipts"
+        ]
+      }
+    },
+    "/api/report-name-interfaces": {
+      "get": {
+        "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
+        "operationId": "ReportNameInterfaces_listReportNameInterfaces",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/ReportNameInterface"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "example": 1,
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "当前实现仅回显，不切片。",
+                      "example": 20,
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "example": 0,
+                      "format": "int64",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      },
+      "post": {
+        "operationId": "ReportNameInterfaces_createReportNameInterface",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportNameInterfaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportNameInterface"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      }
+    },
+    "/api/report-name-interfaces/links": {
+      "delete": {
+        "operationId": "ReportNameInterfaces_unlinkReportNameInterface",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reportNameCode": {
+                    "type": "string"
+                  },
+                  "reportNameInterfaceCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reportNameCode",
+                  "reportNameInterfaceCode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "There is no content to send for this request, but the headers may be useful. "
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      },
+      "get": {
+        "operationId": "ReportNameInterfaces_listReportNameInterfaceLinks",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "reportNameCode",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "reportNameInterfaceCode",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/ReportNameInterfaceLink"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "example": 1,
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "当前实现仅回显，不切片。",
+                      "example": 20,
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "example": 0,
+                      "format": "int64",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      },
+      "post": {
+        "operationId": "ReportNameInterfaces_linkReportNameInterface",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportNameInterfaceLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "There is no content to send for this request, but the headers may be useful. "
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      }
+    },
+    "/api/report-name-interfaces/{code}": {
+      "delete": {
+        "operationId": "ReportNameInterfaces_deleteReportNameInterface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "There is no content to send for this request, but the headers may be useful. "
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      },
+      "get": {
+        "operationId": "ReportNameInterfaces_getReportNameInterface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportNameInterface"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
+        ]
+      },
+      "put": {
+        "operationId": "ReportNameInterfaces_updateReportNameInterface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReportNameInterfaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportNameInterface"
+                }
+              }
+            },
+            "description": "The request has succeeded."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "tags": [
+          "report-name-interfaces"
         ]
       }
     },
@@ -9526,6 +10824,15 @@
     },
     {
       "name": "param-interfaces"
+    },
+    {
+      "name": "report-name-interfaces"
+    },
+    {
+      "name": "calc"
+    },
+    {
+      "name": "print"
     }
   ]
 }

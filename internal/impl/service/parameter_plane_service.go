@@ -513,7 +513,8 @@ type CreateTechReqInput struct {
 	JudgmentStandardCode                                    string
 	Conditions, TargetValue, Expression, Unit               *string
 	ValueType, Comparison, JudgmentMode, VerificationStatus string
-	MinValue, MaxValue, SourcePage                          *int32
+	MinValue, MaxValue                                      *float64
+	SourcePage                                              *int32
 	Clause, SourceHash, Brand, Model, Grade                 *string
 	Spec, Sieve, Remark                                     *string
 	SortOrder                                               *int32
@@ -625,7 +626,8 @@ func (s *TechnicalRequirementService) UpdateTechReq(objectCode, parameterCode, s
 type UpdateTechReqInput struct {
 	TargetValue, Expression, Unit                           *string
 	ValueType, Comparison, JudgmentMode, VerificationStatus *string
-	MinValue, MaxValue, SourcePage                          *int32
+	MinValue, MaxValue                                      *float64
+	SourcePage                                              *int32
 	Clause, SourceHash, Remark                              *string
 	SortOrder                                               *int32
 }

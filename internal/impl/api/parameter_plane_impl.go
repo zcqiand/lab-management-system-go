@@ -318,8 +318,8 @@ func (s *Server) TechnicalRequirementsCreateTechnicalRequirement(w http.Response
 		TargetValue:             body.TargetValue,
 		Expression:              body.Expression,
 		Unit:                    body.Unit,
-		MinValue:                body.MinValue,
-		MaxValue:                body.MaxValue,
+		MinValue:                f64FromF32(body.MinValue),
+		MaxValue:                f64FromF32(body.MaxValue),
 		SourcePage:              body.SourcePage,
 		Clause:                  body.Clause,
 		SourceHash:              body.SourceHash,
@@ -360,7 +360,7 @@ func (s *Server) TechnicalRequirementsUpdateTechnicalRequirement(w http.Response
 	in := service.UpdateTechReqInput{
 		TargetValue: body.TargetValue,
 		Expression:  body.Expression, Unit: body.Unit,
-		MinValue: body.MinValue, MaxValue: body.MaxValue, SourcePage: body.SourcePage,
+		MinValue: f64FromF32(body.MinValue), MaxValue: f64FromF32(body.MaxValue), SourcePage: body.SourcePage,
 		Clause: body.Clause, SourceHash: body.SourceHash,
 		Remark: body.Remark, SortOrder: body.SortOrder,
 	}
@@ -399,3 +399,13 @@ func (s *Server) TechnicalRequirementsDeleteTechnicalRequirement(w http.Response
 
 // strPtrVal 值 → 指针。
 func strPtrVal(s string) *string { return &s }
+
+// f64FromF32 *float32 → *float64（techreq minValue/maxValue 契约 decimal 化
+// shared cd8938c 镜像：wire 面 float32，实体/DB 面 float64 numeric(24,12)）。
+func f64FromF32(v *float32) *float64 {
+	if v == nil {
+		return nil
+	}
+	f := float64(*v)
+	return &f
+}

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- chore(shared): 同步契约镜像——四码表 tenantId 摘键 + models 中文 @doc 补齐（shared
+  8546aa6..4d42191 随批）。regen 后生成区除本批两件外一次性补齐多批落后漂移：13 op
+  新增（calc evaluate/record、print 渲染三件、report-name-interfaces 八件，域实现未落地按
+  `notImplemented` 壳惯例占位 gen_stubs_impl.go）+ techreq minValue/maxValue decimal 化
+  镜像（cd8938c：wire float32 → service/entity float64，`f64FromF32` 转换）；手写区对被删
+  tenantId 零编译级引用（catalog normalize 摘键约定原已在位）。
+
 - fix(ci): Schema bootstrap 摘 `0001_early_quasimodo.sql` 死行（2026-12-10 shared
   全量 re-baseline 4bd07fc 随批）——该文件在 shared master 已不存在（404），curl -f
   失败被 psql 管道尾吞成长期静默单件态（只应用 0000）；re-baseline 后 drizzle/ 仅剩
