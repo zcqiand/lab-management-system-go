@@ -1,6 +1,7 @@
 {
-  "current_task": "2026-12-10 CI 建库快照过旧挂账 #13 解挂收官——shared 0000_target_ddl 全删重出 re-baseline（4bd07fc，人批）+ 本仓 ci.yml 摘 0001_early_quasimodo 死行（b6b2d7f）+ tag v0.2.6-20261210 CI test+deploy 双绿、prod /health 200",
+  "current_task": "REQ-2026-044 批② 树镜像 descope 落盘收口",
   "done": [
+    "批② 树镜像 descope 72 行落盘（byte-equal 验讫）",
     "1.B⑯ 三缺陷批② refresh 租户保留链（c59e064，六仓回放收官仓）——四面保留链 + todayTestCount 时区窗翻案，全门 exit 0 在册",
     "ci.yml Schema bootstrap 摘 0001_early_quasimodo.sql 死行（master 404，curl -f 失败被 psql 管道尾吞=长期静默单件态；pipeline exit=psql 指纹入 deploy-chain-fingerprints 记忆）",
     "shared re-baseline 后首航：tag v0.2.6 run 48437991130 test=success deploy=success，https://lab-go.xiangru.uk/health 200 实测（#13 parameter create 500×8 随 0000 追上 0002-0016 态消解）"
@@ -13,5 +14,6 @@
     "gh run list --commit 短 SHA 静默返回空——盯守用 run ID 或全 SHA",
     "ci.yml bootstrap 管道 { curl; curl; } | psql：curl -f 404 不破步（exit=psql）——shared 源文件 404 是静默缺件，加文件前先 curl -w %{http_code} 探活"
   ],
+  "updated_at": "2026-12-14",
   "last_gate_passed_at": "2026-12-10"
 }

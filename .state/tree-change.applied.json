@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "approved": false,
+  "base_sha": "418a300c3b621c68",
+  "summary": "REQ-2026-044 批② 树镜像 descope——M06 F01-F10 + M04 F06-F09 6 行翻已废弃（ADR-0061 人裁凭证，sibling 同步批）",
+  "changes": [
+    {
+      "id": "M06.F08.I01",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    },
+    {
+      "id": "M06.F08.I02",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    },
+    {
+      "id": "M06.F08.I03",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    },
+    {
+      "id": "M06.F08.I04",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    },
+    {
+      "id": "M06.F08.I05",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    },
+    {
+      "id": "M06.F08.I06",
+      "action": "废弃",
+      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+    }
+  ],
+  "sync_files": [],
+  "applied_at": "2026-12-14T14:02:49+0800"
+}
