@@ -19,19 +19,26 @@ SHARED_DIR="$(cd ../lab-management-system-shared && pwd)"
 echo "[gen-shared] step 1/4 — shared emit:openapi"
 ( cd "$SHARED_DIR" && npm run emit:openapi )
 
+echo "[gen-shared] step 1.5/4 — drop 过滤 M06/M04（REQ-2026-044 批④ ADR-0062：gen 面维持批②摘面形状）"
+M06_TAGS="calc,calculation-methods,inspection-catalog,inspection-dictionary,report-name-interfaces,param-interfaces,report-names,technical-requirements"
+FILTERED="$PWD/_work/gen/openapi.yaml"
+mkdir -p _work/gen
+python "$SHARED_DIR/scripts/codegen/filter-openapi.py" \
+  "$SHARED_DIR/generated/openapi/openapi.yaml" "$FILTERED" --drop-tags "$M06_TAGS"
+
 echo "[gen-shared] step 2/4 — oapi-codegen std-http-server + models"
 rm -f internal/gen/api/gen_api.go
-go tool oapi-codegen -config oapi-codegen.cfg.yaml "$SHARED_DIR/generated/openapi/openapi.yaml"
+go tool oapi-codegen -config oapi-codegen.cfg.yaml "$FILTERED"
 
 echo "[gen-shared] step 3/4 — genmanifest（路由面 manifest）"
 rm -f generated/api_manifest.json
-go run ./scripts/genmanifest "$SHARED_DIR/generated/openapi/openapi.yaml"
+go run ./scripts/genmanifest "$FILTERED"
 
 # REQ-2026-004 Swagger 文档面（rails scripts/gen-shared.sh step 3 同款）：
 # shared openapi.yaml -> harness docs/api-docs/openapi.json，servers 清空让
 # swagger try-it-out 同源打本域。勿手改 openapi.json，改契约后重跑本脚本。
 echo "[gen-shared] step 3.5/4 — openapi.yaml -> docs/api-docs/openapi.json (servers -> same-origin)"
-go run ./scripts/genopenapi "$SHARED_DIR/generated/openapi/openapi.yaml" internal/impl/harness/docs/api-docs/openapi.json
+go run ./scripts/genopenapi "$FILTERED" internal/impl/harness/docs/api-docs/openapi.json
 echo "[gen-shared]    wrote internal/impl/harness/docs/api-docs/openapi.json"
 
 echo "[gen-shared] step 4/4 — 漂移护栏（tracked diff ∪ untracked）"
