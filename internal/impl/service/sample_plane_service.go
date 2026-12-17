@@ -131,8 +131,14 @@ type CreateSampleInput struct {
 	Remark                          *string
 }
 
-// CreateSample 新建（receipt 须存在于本租户，否则 404；ext 缺省 {}）。
+// CreateSample 新建（receipt 须存在于本租户，否则 404；ext 缺省 {}；
+// sampleCode 必填——CT 基准（REQ-2026-046 双闸解堵）nextjs oracle 对缺必填
+// 收 400，本仓原样放空串直插撞 idx_samples_tenant_code 唯一索引（真库
+// lab_p2_test 23505）炸 500）。
 func (s *SampleService) CreateSample(in CreateSampleInput) (map[string]any, error) {
+	if strings.TrimSpace(in.SampleCode) == "" {
+		return nil, familyerrors.ErrBadRequest("sampleCode is required")
+	}
 	var n int64
 	if err := s.DB.Table("sample_receipts").
 		Where("tenant_id = ? AND id = ?", in.TenantID, in.ReceiptID).
