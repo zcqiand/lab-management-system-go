@@ -157,16 +157,18 @@ func (c *HTTPClient) ListMyTenants(ctx context.Context, accessToken string) ([]a
 	return toSlice(v), nil
 }
 
-// ListMyMenus saas /me/menus 返 Map<appCode, tree>，按 appCode 取子树（缺 → 空切片）。
-func (c *HTTPClient) ListMyMenus(ctx context.Context, accessToken, appCode string) ([]any, error) {
+// ListMyMenusMap saas /me/menus 全量 Map<appCode, tree>（B 案镜像波：无参全量拉，
+// 双键落快照由调用方负责；缺键如实不补）。
+func (c *HTTPClient) ListMyMenusMap(ctx context.Context, accessToken string) (map[string][]any, error) {
 	m, err := c.getJSON(ctx, "/api/v1/me/menus", accessToken)
 	if err != nil {
 		return nil, err
 	}
-	if m == nil {
-		return []any{}, nil
+	out := map[string][]any{}
+	for appCode, tree := range m {
+		out[appCode] = toSlice(tree)
 	}
-	return toSlice(m[appCode]), nil
+	return out, nil
 }
 
 // ListPlatformTenants 平台租户列表（display-name 富化；分页壳 {items,total}）。

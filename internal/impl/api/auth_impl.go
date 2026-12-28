@@ -98,7 +98,7 @@ func (s *Server) AuthGetMenus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := s.Auth.Menus(claims)
+	out, err := s.Auth.Menus(claims, r.Header.Get("Accept-Language"))
 	if err != nil {
 		familyerrors.Write(w, err)
 		return

@@ -125,13 +125,16 @@ func TestWhoamiAndMenus(t *testing.T) {
 	if gotAuth != "Bearer tok-1" {
 		t.Fatalf("Authorization 头不符: %q", gotAuth)
 	}
-	menus, err := c.ListMyMenus(context.Background(), "tok-1", "lab-management")
+	menusMap, err := c.ListMyMenusMap(context.Background(), "tok-1")
 	if err != nil {
 		t.Fatalf("menus: %v", err)
 	}
-	b, _ := json.Marshal(menus)
-	if !strings.Contains(string(b), "菜单A") || strings.Contains(string(b), `"X"`) {
-		t.Fatalf("menus 应按 appCode 取子树: %s", b)
+	if len(menusMap["lab-management"]) == 0 || len(menusMap["other"]) == 0 {
+		t.Fatalf("menus 应全量拉 Map<appCode, tree>: %v", menusMap)
+	}
+	b, _ := json.Marshal(menusMap["lab-management"])
+	if !strings.Contains(string(b), "菜单A") {
+		t.Fatalf("base 键应含 菜单A: %s", b)
 	}
 }
 

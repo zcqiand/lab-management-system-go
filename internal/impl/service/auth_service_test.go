@@ -31,6 +31,7 @@ type fakeSaas struct {
 	whoami       func(ctx context.Context, at string) (map[string]any, error)
 	myTenants    []any
 	menus        []any
+	menusMap     map[string][]any
 	platform     []any
 
 	serviceLoginCalls int
@@ -52,8 +53,11 @@ func (f *fakeSaas) Whoami(ctx context.Context, at string) (map[string]any, error
 func (f *fakeSaas) ListMyTenants(context.Context, string) ([]any, error) {
 	return f.myTenants, nil
 }
-func (f *fakeSaas) ListMyMenus(context.Context, string, string) ([]any, error) {
-	return f.menus, nil
+func (f *fakeSaas) ListMyMenusMap(context.Context, string) (map[string][]any, error) {
+	if f.menusMap != nil {
+		return f.menusMap, nil
+	}
+	return map[string][]any{LabAppCode: f.menus}, nil
 }
 func (f *fakeSaas) ListPlatformTenants(context.Context, string) ([]any, error) {
 	return f.platform, nil
@@ -62,6 +66,9 @@ func (f *fakeSaas) ListPlatformTenants(context.Context, string) ([]any, error) {
 const fakeMenuTree = `[
  {"id":"m1","code":"samples","title":"样品管理","type":"page","sortOrder":1,
   "children":[{"id":"m2","code":"sample-receipts","title":"","type":"page","sortOrder":2}]}]`
+
+// fakeMenuTreeEn en 孪生树（B 案镜像波：saas lab-management-en appCode 菜单）。
+const fakeMenuTreeEn = `[{"id":"e0","code":"dash-en","title":"Dashboard","type":"page","sortOrder":1}]`
 
 func fakeWhoamiUser() map[string]any {
 	return map[string]any{"id": "saas-1", "username": "alice", "email": "alice@x.uk",
@@ -194,12 +201,12 @@ func TestLoginProxyHappyPath(t *testing.T) {
 	if len(tenants) != 1 || tenants[0]["tenant_id"] != "city-lab" || tenants[0]["name"] != "市住建工程质量检测中心" {
 		t.Fatalf("tenants 应富化为 city-lab/真名: %v", tenants)
 	}
-	// 服务账号拉菜单快照（密码登录用户无 per-user saas refresh）
+	// 服务账号拉菜单快照（密码登录用户无 per-user saas refresh；B 案双树 map）
 	if fake.serviceLoginCalls != 1 {
 		t.Fatalf("菜单快照应经服务账号拉一次，得 %d", fake.serviceLoginCalls)
 	}
-	if snap, ok := svc.menuCache.Get("saas-1"); !ok || len(snap.([]map[string]any)) != 1 {
-		t.Fatalf("菜单快照应已填充: %v %v", snap, ok)
+	if snap, ok := svc.menuCache.Get("saas-1"); !ok || len(snap.(map[string][]map[string]any)[LabAppCode]) != 1 {
+		t.Fatalf("菜单快照应已填充双树: %v %v", snap, ok)
 	}
 	// membership 快照已写
 	if _, ok := svc.membership.Get("saas-1"); !ok {
@@ -607,17 +614,20 @@ func TestSwitchTenant(t *testing.T) {
 // ---- menus / permissions（M01.F04.I01/I02） ----
 
 // TestMenusSnapshot 快照树形状（label=title 回退 code）+ miss → 503 MENUS_UNAVAILABLE。
+// B 案镜像波：快照值=双树 map（键=appCode），无头（""）→ base 键。
 // fn: M01.F04.I01
 func TestMenusSnapshot(t *testing.T) {
 	setJWTEnv(t)
 	fake := okLoginFake(t)
 	svc := newTestService(fake)
-	_, err := svc.Menus(map[string]any{"sub": "saas-1"})
+	_, err := svc.Menus(map[string]any{"sub": "saas-1"}, "")
 	if e := asE(t, err); e.Status != 503 || e.Code != "MENUS_UNAVAILABLE" {
 		t.Fatalf("快照 miss 应 503 MENUS_UNAVAILABLE: %+v", e)
 	}
-	svc.menuCache.Put("saas-1", saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTree)))
-	tree, err := svc.Menus(map[string]any{"sub": "saas-1"})
+	svc.menuCache.Put("saas-1", map[string][]map[string]any{
+		LabAppCode: saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTree)),
+	})
+	tree, err := svc.Menus(map[string]any{"sub": "saas-1"}, "")
 	if err != nil {
 		t.Fatalf("快照 hit 不应错: %v", err)
 	}
@@ -629,6 +639,88 @@ func TestMenusSnapshot(t *testing.T) {
 	// 空 title 回退 code；type=page icon 兜底 file
 	if kids[0]["label"] != "sample-receipts" || kids[0]["icon"] != "file" {
 		t.Fatalf("子节点回退链不符: %v", kids[0])
+	}
+}
+
+// TestAppCodeForLocale locale → 快照键：en / en- 前缀（大小写不敏感）→ en 孪生键；
+// 其余含空串/乱值 → base 键（正典=lab-nextjs appCodeForLocale 逐字镜像）。
+// fn: M01.F04.I01
+func TestAppCodeForLocale(t *testing.T) {
+	for locale, want := range map[string]string{
+		"en":        LabAppCodeEn,
+		"EN":        LabAppCodeEn,
+		"en-US":     LabAppCodeEn,
+		"en-GB":     LabAppCodeEn,
+		"  en  ":    LabAppCodeEn,
+		"zh-CN":     LabAppCode,
+		"":          LabAppCode,
+		"garbage!!": LabAppCode,
+	} {
+		if got := appCodeForLocale(locale); got != want {
+			t.Fatalf("appCodeForLocale(%q)=%q，应 %q", locale, got, want)
+		}
+	}
+}
+
+// TestMenusAcceptLanguageSelectsTree Accept-Language 选键：en 头 → en 孪生树；
+// 无头（空串）→ base 树。响应形状不变。
+// fn: M01.F04.I01
+func TestMenusAcceptLanguageSelectsTree(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	svc.menuCache.Put("saas-1", map[string][]map[string]any{
+		LabAppCode:   saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTree)),
+		LabAppCodeEn: saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTreeEn)),
+	})
+	tree, err := svc.Menus(map[string]any{"sub": "saas-1"}, "en-US,en;q=0.9")
+	if err != nil {
+		t.Fatalf("en 头不应错: %v", err)
+	}
+	nodes := tree.([]map[string]any)
+	if len(nodes) != 1 || nodes[0]["id"] != "e0" || nodes[0]["label"] != "Dashboard" {
+		t.Fatalf("en 头应取 en 孪生树: %v", nodes)
+	}
+	base, err := svc.Menus(map[string]any{"sub": "saas-1"}, "")
+	if err != nil {
+		t.Fatalf("无头不应错: %v", err)
+	}
+	baseNodes := base.([]map[string]any)
+	if len(baseNodes) != 1 || baseNodes[0]["id"] != "m1" || baseNodes[0]["label"] != "样品管理" {
+		t.Fatalf("无头应取 base 树: %v", baseNodes)
+	}
+}
+
+// TestMenusMissingKeyNoCrossKeyFallback 快照键缺失 → 503 不跨键 fallback
+// （直塞缓存只放 base 键绕 cacheMenus 双键补空，与 springboot/aspnetcore 正典对齐）。
+// fn: M01.F04.I01
+func TestMenusMissingKeyNoCrossKeyFallback(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	svc.menuCache.Put("saas-1", map[string][]map[string]any{
+		LabAppCode: saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTree)),
+	})
+	_, err := svc.Menus(map[string]any{"sub": "saas-1"}, "en-US")
+	if e := asE(t, err); e.Status != 503 || e.Code != "MENUS_UNAVAILABLE" {
+		t.Fatalf("en 键缺失应 503 不跨键 fallback: %+v", e)
+	}
+}
+
+// TestMenusSaasEnKeyMissingEmptyTreeAsHit saas 侧缺 en 键 → cacheMenus 补空树落双键
+// → en 头 as-hit 返空树 200（非 503），正典语义。
+// fn: M01.F04.I01
+func TestMenusSaasEnKeyMissingEmptyTreeAsHit(t *testing.T) {
+	setJWTEnv(t)
+	fake := okLoginFake(t)
+	// okLoginFake 缺省 menusMap 只有 base 键（ListMyMenusMap 兜底）
+	svc := newTestService(fake)
+	svc.cacheMenus(context.Background(), "saas-1", "saas-at")
+	tree, err := svc.Menus(map[string]any{"sub": "saas-1"}, "en-US")
+	if err != nil {
+		t.Fatalf("saas 缺 en 键应补空树 as-hit 不应错: %v", err)
+	}
+	nodes := tree.([]map[string]any)
+	if len(nodes) != 0 {
+		t.Fatalf("en 键应空树: %v", nodes)
 	}
 }
 

@@ -45,8 +45,8 @@ func (f *fakeHandlerSaas) Whoami(context.Context, string) (map[string]any, error
 func (f *fakeHandlerSaas) ListMyTenants(context.Context, string) ([]any, error) {
 	return []any{map[string]any{"tenantId": "uuid-1", "roleIds": []any{"admin"}}}, nil
 }
-func (f *fakeHandlerSaas) ListMyMenus(context.Context, string, string) ([]any, error) {
-	return []any{}, nil
+func (f *fakeHandlerSaas) ListMyMenusMap(context.Context, string) (map[string][]any, error) {
+	return map[string][]any{service.LabAppCode: {}}, nil
 }
 func (f *fakeHandlerSaas) ListPlatformTenants(context.Context, string) ([]any, error) {
 	return []any{map[string]any{"id": "uuid-1", "name": "市住建", "tenantKey": "city-lab"}}, nil
@@ -166,20 +166,27 @@ func TestAuthHandlerMeWithToken(t *testing.T) {
 	}
 }
 
-// TestAuthHandlerMenus503WithoutSnapshot 快照 miss → 503 MENUS_UNAVAILABLE（demo 兜底已删）。
+// TestAuthHandlerMenus503WithoutSnapshot 未登录快照真 miss → 503 MENUS_UNAVAILABLE
+// （demo 兜底已删）；登录后 saas 缺键补空树 = as-hit 200 []（B 案正典语义）。
 // fn: M01.F04.I01
 func TestAuthHandlerMenus503WithoutSnapshot(t *testing.T) {
 	setHandlerEnv(t)
 	s := newAuthServer()
+	// 真 miss：无登录无快照，直接打（快照 miss → 503）
+	rec := doReq(t, s, "GET", "/api/auth/menus", "", map[string]string{"Authorization": "Bearer garbage"})
+	if rec.Code != 401 {
+		t.Fatalf("未认证应 401，得 %d", rec.Code)
+	}
+	// 登录路径 cacheMenus 双键补空树 → en/base 都命中空树 200（非 503）
 	login := doReq(t, s, "POST", "/api/auth/native-login", `{"username":"alice","password":"dev123456"}`, nil)
 	token := jsonBody(t, login)["token"].(string)
-	rec := doReq(t, s, "GET", "/api/auth/menus", "", map[string]string{"Authorization": "Bearer " + token})
-	if rec.Code != 503 {
-		t.Fatalf("菜单快照 miss 应 503，得 %d: %s", rec.Code, rec.Body.String())
+	rec = doReq(t, s, "GET", "/api/auth/menus", "", map[string]string{"Authorization": "Bearer " + token})
+	if rec.Code != 200 {
+		t.Fatalf("空树 as-hit 应 200，得 %d: %s", rec.Code, rec.Body.String())
 	}
-	m := jsonBody(t, rec)
-	if m["code"] != "MENUS_UNAVAILABLE" {
-		t.Fatalf("错误码不符: %v", m)
+	body := rec.Body.String()
+	if body = strings.TrimSpace(body); body != "[]" {
+		t.Fatalf("空树应渲染 []: %s", body)
 	}
 }
 

@@ -35,6 +35,29 @@ var DemoPermissions = []string{
 // LabAppCode lab 家族在 saas 注册的 appCode（seeds apps.json）。
 const LabAppCode = "lab-management"
 
+// LabAppCodeEn en 孪生 appCode（B 案镜像波，正典=lab-nextjs menu-snapshot.ts）。
+const LabAppCodeEn = "lab-management-en"
+
+// appCodeForLocale locale → 快照键：en / en- 前缀（大小写不敏感）→ en 孪生键；
+// 其余含空串/乱值 → base 键（正典逐字镜像）。
+func appCodeForLocale(locale string) string {
+	norm := strings.ToLower(strings.TrimSpace(locale))
+	if norm == "en" || strings.HasPrefix(norm, "en-") {
+		return LabAppCodeEn
+	}
+	return LabAppCode
+}
+
+// menusAppCodeFrom Accept-Language 首主子标签解析 → 快照键（正典=lab-nextjs menus
+// route）：逗号切首段 → 分号截 → trim → 按 - 截主子标签 → appCodeForLocale。
+func menusAppCodeFrom(header string) string {
+	if header == "" {
+		return appCodeForLocale("")
+	}
+	head := strings.TrimSpace(strings.Split(strings.Split(header, ",")[0], ";")[0])
+	return appCodeForLocale(strings.Split(head, "-")[0])
+}
+
 // SaasAPI saas IdP 出站端口（*saas.HTTPClient 满足；测试注入 fake 用缝）。
 type SaasAPI interface {
 	UserLogin(ctx context.Context, username, password string) (*saas.LoginResponse, error)
@@ -42,7 +65,7 @@ type SaasAPI interface {
 	Token(ctx context.Context, req saas.TokenRequest) (*saas.TokenResponse, error)
 	Whoami(ctx context.Context, accessToken string) (map[string]any, error)
 	ListMyTenants(ctx context.Context, accessToken string) ([]any, error)
-	ListMyMenus(ctx context.Context, accessToken, appCode string) ([]any, error)
+	ListMyMenusMap(ctx context.Context, accessToken string) (map[string][]any, error)
 	ListPlatformTenants(ctx context.Context, accessToken string) ([]any, error)
 }
 
@@ -239,14 +262,17 @@ func (s *AuthService) SwitchTenant(ctx context.Context, claims map[string]any, t
 	return nil, familyerrors.ErrNotFound("Tenant not found")
 }
 
-// Menus 动态菜单（M01.F04.I01）：miss/空 → 503 MENUS_UNAVAILABLE（demo 兜底已删，
-// 前端回退静态菜单）。
-func (s *AuthService) Menus(claims map[string]any) (any, error) {
+// Menus 动态菜单（M01.F04.I01，B 案镜像波）：快照值=双树 map（键=appCode），
+// Accept-Language 首主子标签选键；键缺失 → 503 MENUS_UNAVAILABLE（不跨键
+// fallback；demo 兜底已删，前端回退静态菜单）。
+func (s *AuthService) Menus(claims map[string]any, acceptLanguage string) (any, error) {
 	sub := strVal(claims["sub"])
 	v, ok := s.menuCache.Get(sub)
 	if ok {
-		if snapshot, ok2 := v.([]map[string]any); ok2 && len(snapshot) > 0 {
-			return snapshot, nil
+		if snapshot, ok2 := v.(map[string][]map[string]any); ok2 {
+			if tree, ok3 := snapshot[menusAppCodeFrom(acceptLanguage)]; ok3 {
+				return tree, nil
+			}
 		}
 	}
 	return nil, familyerrors.ErrMenusUnavailable()
@@ -435,17 +461,22 @@ func (s *AuthService) fetchTenantNames(ctx context.Context, userID, accessToken 
 	return nameBy
 }
 
-// cacheMenus SSO/refresh 时点唯一持有 saas accessToken 的窗口，顺手拉菜单快照（失败不阻塞）。
+// cacheMenus SSO/refresh 时点唯一持有 saas accessToken 的窗口，顺手拉菜单快照
+// （失败不阻塞）。B 案镜像波：无参全量拉 Map<appCode, tree>，双键落快照；saas 侧
+// 缺键如实补空树（不跨键 fallback，正典=lab-nextjs menu-snapshot.ts）。
 func (s *AuthService) cacheMenus(ctx context.Context, userID, accessToken string) {
 	if userID == "" || accessToken == "" {
 		return
 	}
-	snapshot, err := s.saas.ListMyMenus(ctx, accessToken, LabAppCode)
+	menuMap, err := s.saas.ListMyMenusMap(ctx, accessToken)
 	if err != nil {
 		slog.Warn("menu snapshot fetch failed", "user", userID, "err", err)
 		return
 	}
-	s.menuCache.Put(userID, s.mapper.Map(snapshot))
+	s.menuCache.Put(userID, map[string][]map[string]any{
+		LabAppCode:   s.mapper.Map(menuMap[LabAppCode]),
+		LabAppCodeEn: s.mapper.Map(menuMap[LabAppCodeEn]),
+	})
 }
 
 // cacheMenusWithServiceAccount 密码登录路径：服务账号登 saas 换 token 再拉菜单（失败只 warn）。
