@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- chore(gen-shared): **参考数据五语孪生契约扩面 regen（2026-12-29，refdata-i18n ①数据孪生 Task 7）**——shared 契约 66 处 `*I18n?: Record<string,string>` 孪生出参（十域），gen-shared regen 生成区 4 文件 +372（generated/api_manifest + internal/gen/api + api-docs/openapi.json，111 处 I18n），零意外 diff（只多 i18n）。兄弟仓同步清单：rails/fastapi/django 同批；kotlin/android/harmonyos/swift/flutter/aspnetcore/springboot codegen 先行同批；TS 五前端同批。
 - feat(auth): **菜单 i18n B 案镜像波（2026-12-29，正典=lab-nextjs menu-snapshot.ts/menus route）**——快照存储改双树 `map[appCode]tree`（base `lab-management` + en 孪生 `lab-management-en`）+ `appCodeForLocale`（en/en- 前缀大小写不敏感→en 孪生键；其余含空串/乱值→base）+ `menusAppCodeFrom`（Accept-Language 首主子标签：逗号切首段→分号截→trim→按 - 截主子标签）+ `SaasAPI.ListMyMenus`→`ListMyMenusMap`（无参全量拉 Map<appCode,tree>，saas 侧缺键如实补空树落双键，不跨键 fallback）+ `Menus(claims, acceptLanguage)` 双参键缺失才 503（空树 as-hit 200 []，语义翻转自 len>0 判定）；HTTP handler 透传 `Accept-Language`。TDD：4 新例（appCodeForLocale 8 断言/en 头选键/缺键 503 直塞缓存/cacheMenus 缺键补空 as-hit）+ 3 处旧测适配（cache 双树形状/handler 登录路径 as-hit 200），红证 L4 编译红 2026-12-29T02:12→02:15 两轮在案。契约零改动（行为扩展，CT 同步面=0）。门 L0-L5 exit 0。兄弟仓同步清单：aspnetcore(e2c12f2)/rails(1976364)/fastapi(34df056)/laravel(f4b9a53)/django(c9389b2)/kotlin(57de205) 已先行同批，react/vue/angular 前端透传另批。
 
 - chore(env): **LAB_CORS_ALLOWED_ORIGINS dev 白名单补 `http://localhost:5212`（lab-angular dev origin）**——截图审核批① CORS 家族同步波：lab-nextjs 3fb29d2 前置件先行，本笔按 L0.5 家族 synced key 同值契约回放六后端仓（example+local）；production 侧 `https://lab-angular.xiangru.uk` 早已在列，本笔仅 dev 面。兄弟仓同步清单：fastapi/go/kotlin/rails/springboot 同批（nextjs 已先行）。

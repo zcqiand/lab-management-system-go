@@ -327,17 +327,45 @@
             "description": "建设单位",
             "type": "string"
           },
+          "buildingUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "建设单位五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "clientUnit": {
             "description": "委托单位",
             "type": "string"
+          },
+          "clientUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "委托单位五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）",
+            "type": "object"
           },
           "constructionUnit": {
             "description": "施工单位",
             "type": "string"
           },
+          "constructionUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "施工单位五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "contactPerson": {
             "description": "联系人",
             "type": "string"
+          },
+          "contactPersonI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "联系人五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "contactPhone": {
             "description": "联系电话",
@@ -363,6 +391,13 @@
             "description": "送样人员",
             "type": "string"
           },
+          "inspectionPersonI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "送样人员五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "inspectionPhone": {
             "description": "送样人员电话",
             "type": "string"
@@ -375,9 +410,23 @@
             "description": "工程地点",
             "type": "string"
           },
+          "projectLocationI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "工程地点五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "projectName": {
             "description": "工程名称",
             "type": "string"
+          },
+          "projectNameI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "工程名称五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "status": {
             "allOf": [
@@ -391,6 +440,13 @@
             "description": "监理单位",
             "type": "string"
           },
+          "supervisorUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "监理单位五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "tenantId": {
             "description": "租户 ID",
             "type": "string"
@@ -403,6 +459,13 @@
             "description": "见证人",
             "type": "string"
           },
+          "witnessI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "见证人五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "witnessPhone": {
             "description": "见证人电话",
             "type": "string"
@@ -410,6 +473,13 @@
           "witnessUnit": {
             "description": "见证单位",
             "type": "string"
+          },
+          "witnessUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "见证单位五语孪生（refdata-i18n ①）",
+            "type": "object"
           }
         },
         "required": [
@@ -1456,6 +1526,13 @@
             "description": "生产单位",
             "type": "string"
           },
+          "manufacturerI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "生产单位五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "model": {
             "description": "型号（逻辑引用 M04 检测字典型号码表，不强制）",
             "type": "string"
@@ -1472,6 +1549,13 @@
             "description": "代表数量（该样品代表的工程量，如 250 m³）",
             "type": "string"
           },
+          "representQuantityI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "代表数量五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "sampleCode": {
             "description": "样品编号（业务唯一标识，如 YP-2026-0001）",
             "type": "string"
@@ -1480,9 +1564,23 @@
             "description": "样品名称",
             "type": "string"
           },
+          "sampleNameI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "样品名称五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）",
+            "type": "object"
+          },
           "sampleQuantity": {
             "description": "样品数量",
             "type": "string"
+          },
+          "sampleQuantityI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "样品数量五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "samplingDate": {
             "description": "取样日期",
@@ -1492,13 +1590,34 @@
             "description": "规格（逻辑引用 M04 规格码表）",
             "type": "string"
           },
+          "specificationI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "规格五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "structuralPart": {
             "description": "结构部位",
             "type": "string"
           },
+          "structuralPartI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "结构部位五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "supplyUnit": {
             "description": "供应单位",
             "type": "string"
+          },
+          "supplyUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "供应单位五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "tenantId": {
             "description": "租户 ID",
@@ -1531,9 +1650,23 @@
             "description": "检测任务负责人姓名",
             "type": "string"
           },
+          "assigneeNameI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "assigneeName五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "buildingUnit": {
             "description": "建设单位",
             "type": "string"
+          },
+          "buildingUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "buildingUnit五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "categoryCode": {
             "description": "检测类别 code（逻辑引用 M06 报告名称，不强制）",
@@ -1542,6 +1675,13 @@
           "clientUnit": {
             "description": "委托单位",
             "type": "string"
+          },
+          "clientUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "clientUnit五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "commissionCode": {
             "description": "委托编号",
@@ -1563,9 +1703,23 @@
             "description": "报告结论",
             "type": "string"
           },
+          "conclusionI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "conclusion五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "constructionUnit": {
             "description": "施工单位",
             "type": "string"
+          },
+          "constructionUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "constructionUnit五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "contractId": {
             "description": "所属合同 ID（逻辑 FK → contracts）",
@@ -1598,6 +1752,13 @@
             "description": "取样人",
             "type": "string"
           },
+          "inspectorI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "inspector五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "inspectorPhone": {
             "description": "取样人电话",
             "type": "string"
@@ -1617,9 +1778,23 @@
             "description": "最近一次提交人",
             "type": "string"
           },
+          "lastSubmittedByI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "lastSubmittedBy五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "mainEquipment": {
             "description": "主要设备",
             "type": "string"
+          },
+          "mainEquipmentI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "mainEquipment五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "originalRecordNo": {
             "description": "原始记录编号",
@@ -1633,13 +1808,34 @@
             "description": "工程名称",
             "type": "string"
           },
+          "projectNameI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）",
+            "type": "object"
+          },
           "receivedBy": {
             "description": "接样人",
             "type": "string"
           },
+          "receivedByI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "receivedBy五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "remark": {
             "description": "备注",
             "type": "string"
+          },
+          "remarkI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "remark五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "reportCode": {
             "description": "报告编号",
@@ -1669,13 +1865,34 @@
             "description": "样品来源",
             "type": "string"
           },
+          "sampleSourceI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "sampleSource五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "samplingLocation": {
             "description": "取样地点",
             "type": "string"
           },
+          "samplingLocationI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "samplingLocation五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "supervisorUnit": {
             "description": "监理单位",
             "type": "string"
+          },
+          "supervisorUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "supervisorUnit五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "tenantId": {
             "description": "租户 ID",
@@ -1685,6 +1902,13 @@
             "description": "检测类别（业务分类文案）",
             "type": "string"
           },
+          "testCategoryI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "testCategory五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "testEndDate": {
             "description": "检测结束日期",
             "type": "string"
@@ -1693,9 +1917,23 @@
             "description": "检测环境",
             "type": "string"
           },
+          "testEnvironmentI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "testEnvironment五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "testOperator": {
             "description": "检测人员",
             "type": "string"
+          },
+          "testOperatorI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "testOperator五语孪生（refdata-i18n ①）",
+            "type": "object"
           },
           "testParameters": {
             "description": "检测参数 code 数组",
@@ -1723,6 +1961,13 @@
             "description": "见证人",
             "type": "string"
           },
+          "witnessI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "witness五语孪生（refdata-i18n ①）",
+            "type": "object"
+          },
           "witnessPhone": {
             "description": "见证人电话",
             "type": "string"
@@ -1730,6 +1975,13 @@
           "witnessUnit": {
             "description": "见证单位",
             "type": "string"
+          },
+          "witnessUnitI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "witnessUnit五语孪生（refdata-i18n ①）",
+            "type": "object"
           }
         },
         "required": [
@@ -1864,6 +2116,13 @@
           "requirement": {
             "description": "技术要求快照（录入时点的要求文案，报告/列表直读）",
             "type": "string"
+          },
+          "requirementI18n": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "技术要求快照五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）",
+            "type": "object"
           },
           "result": {
             "description": "实测结果快照",

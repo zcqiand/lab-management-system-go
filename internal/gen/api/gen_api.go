@@ -577,14 +577,26 @@ type Contract struct {
 	// BuildingUnit 建设单位
 	BuildingUnit *string `json:"buildingUnit,omitempty"`
 
+	// BuildingUnitI18n 建设单位五语孪生（refdata-i18n ①）
+	BuildingUnitI18n *map[string]string `json:"buildingUnitI18n,omitempty"`
+
 	// ClientUnit 委托单位
 	ClientUnit string `json:"clientUnit"`
+
+	// ClientUnitI18n 委托单位五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）
+	ClientUnitI18n *map[string]string `json:"clientUnitI18n,omitempty"`
 
 	// ConstructionUnit 施工单位
 	ConstructionUnit string `json:"constructionUnit"`
 
+	// ConstructionUnitI18n 施工单位五语孪生（refdata-i18n ①）
+	ConstructionUnitI18n *map[string]string `json:"constructionUnitI18n,omitempty"`
+
 	// ContactPerson 联系人
 	ContactPerson *string `json:"contactPerson,omitempty"`
+
+	// ContactPersonI18n 联系人五语孪生（refdata-i18n ①）
+	ContactPersonI18n *map[string]string `json:"contactPersonI18n,omitempty"`
 
 	// ContactPhone 联系电话
 	ContactPhone *string `json:"contactPhone,omitempty"`
@@ -604,6 +616,9 @@ type Contract struct {
 	// InspectionPerson 送样人员
 	InspectionPerson *string `json:"inspectionPerson,omitempty"`
 
+	// InspectionPersonI18n 送样人员五语孪生（refdata-i18n ①）
+	InspectionPersonI18n *map[string]string `json:"inspectionPersonI18n,omitempty"`
+
 	// InspectionPhone 送样人员电话
 	InspectionPhone *string `json:"inspectionPhone,omitempty"`
 
@@ -613,14 +628,23 @@ type Contract struct {
 	// ProjectLocation 工程地点
 	ProjectLocation *string `json:"projectLocation,omitempty"`
 
+	// ProjectLocationI18n 工程地点五语孪生（refdata-i18n ①）
+	ProjectLocationI18n *map[string]string `json:"projectLocationI18n,omitempty"`
+
 	// ProjectName 工程名称
 	ProjectName string `json:"projectName"`
+
+	// ProjectNameI18n 工程名称五语孪生（refdata-i18n ①）
+	ProjectNameI18n *map[string]string `json:"projectNameI18n,omitempty"`
 
 	// Status 合同状态
 	Status ContractStatus `json:"status"`
 
 	// SupervisorUnit 监理单位
 	SupervisorUnit *string `json:"supervisorUnit,omitempty"`
+
+	// SupervisorUnitI18n 监理单位五语孪生（refdata-i18n ①）
+	SupervisorUnitI18n *map[string]string `json:"supervisorUnitI18n,omitempty"`
 
 	// TenantId 租户 ID
 	TenantId string `json:"tenantId"`
@@ -631,11 +655,17 @@ type Contract struct {
 	// Witness 见证人
 	Witness string `json:"witness"`
 
+	// WitnessI18n 见证人五语孪生（refdata-i18n ①）
+	WitnessI18n *map[string]string `json:"witnessI18n,omitempty"`
+
 	// WitnessPhone 见证人电话
 	WitnessPhone *string `json:"witnessPhone,omitempty"`
 
 	// WitnessUnit 见证单位
 	WitnessUnit string `json:"witnessUnit"`
+
+	// WitnessUnitI18n 见证单位五语孪生（refdata-i18n ①）
+	WitnessUnitI18n *map[string]string `json:"witnessUnitI18n,omitempty"`
 }
 
 // ContractStatus 合同状态
@@ -1037,6 +1067,9 @@ type Sample struct {
 	// Manufacturer 生产单位
 	Manufacturer *string `json:"manufacturer,omitempty"`
 
+	// ManufacturerI18n 生产单位五语孪生（refdata-i18n ①）
+	ManufacturerI18n *map[string]string `json:"manufacturerI18n,omitempty"`
+
 	// Model 型号（逻辑引用 M04 检测字典型号码表，不强制）
 	Model *string `json:"model,omitempty"`
 
@@ -1049,14 +1082,23 @@ type Sample struct {
 	// RepresentQuantity 代表数量（该样品代表的工程量，如 250 m³）
 	RepresentQuantity *string `json:"representQuantity,omitempty"`
 
+	// RepresentQuantityI18n 代表数量五语孪生（refdata-i18n ①）
+	RepresentQuantityI18n *map[string]string `json:"representQuantityI18n,omitempty"`
+
 	// SampleCode 样品编号（业务唯一标识，如 YP-2026-0001）
 	SampleCode string `json:"sampleCode"`
 
 	// SampleName 样品名称
 	SampleName *string `json:"sampleName,omitempty"`
 
+	// SampleNameI18n 样品名称五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）
+	SampleNameI18n *map[string]string `json:"sampleNameI18n,omitempty"`
+
 	// SampleQuantity 样品数量
 	SampleQuantity *string `json:"sampleQuantity,omitempty"`
+
+	// SampleQuantityI18n 样品数量五语孪生（refdata-i18n ①）
+	SampleQuantityI18n *map[string]string `json:"sampleQuantityI18n,omitempty"`
 
 	// SamplingDate 取样日期
 	SamplingDate *string `json:"samplingDate,omitempty"`
@@ -1064,11 +1106,20 @@ type Sample struct {
 	// Specification 规格（逻辑引用 M04 规格码表）
 	Specification *string `json:"specification,omitempty"`
 
+	// SpecificationI18n 规格五语孪生（refdata-i18n ①）
+	SpecificationI18n *map[string]string `json:"specificationI18n,omitempty"`
+
 	// StructuralPart 结构部位
 	StructuralPart *string `json:"structuralPart,omitempty"`
 
+	// StructuralPartI18n 结构部位五语孪生（refdata-i18n ①）
+	StructuralPartI18n *map[string]string `json:"structuralPartI18n,omitempty"`
+
 	// SupplyUnit 供应单位
 	SupplyUnit *string `json:"supplyUnit,omitempty"`
+
+	// SupplyUnitI18n 供应单位五语孪生（refdata-i18n ①）
+	SupplyUnitI18n *map[string]string `json:"supplyUnitI18n,omitempty"`
 
 	// TenantId 租户 ID
 	TenantId string `json:"tenantId"`
@@ -1085,14 +1136,23 @@ type SampleReceipt struct {
 	// AssigneeName 检测任务负责人姓名
 	AssigneeName *string `json:"assigneeName,omitempty"`
 
+	// AssigneeNameI18n assigneeName五语孪生（refdata-i18n ①）
+	AssigneeNameI18n *map[string]string `json:"assigneeNameI18n,omitempty"`
+
 	// BuildingUnit 建设单位
 	BuildingUnit *string `json:"buildingUnit,omitempty"`
+
+	// BuildingUnitI18n buildingUnit五语孪生（refdata-i18n ①）
+	BuildingUnitI18n *map[string]string `json:"buildingUnitI18n,omitempty"`
 
 	// CategoryCode 检测类别 code（逻辑引用 M06 报告名称，不强制）
 	CategoryCode string `json:"categoryCode"`
 
 	// ClientUnit 委托单位
 	ClientUnit *string `json:"clientUnit,omitempty"`
+
+	// ClientUnitI18n clientUnit五语孪生（refdata-i18n ①）
+	ClientUnitI18n *map[string]string `json:"clientUnitI18n,omitempty"`
 
 	// CommissionCode 委托编号
 	CommissionCode string `json:"commissionCode"`
@@ -1109,8 +1169,14 @@ type SampleReceipt struct {
 	// Conclusion 报告结论
 	Conclusion *string `json:"conclusion,omitempty"`
 
+	// ConclusionI18n conclusion五语孪生（refdata-i18n ①）
+	ConclusionI18n *map[string]string `json:"conclusionI18n,omitempty"`
+
 	// ConstructionUnit 施工单位
 	ConstructionUnit *string `json:"constructionUnit,omitempty"`
+
+	// ConstructionUnitI18n constructionUnit五语孪生（refdata-i18n ①）
+	ConstructionUnitI18n *map[string]string `json:"constructionUnitI18n,omitempty"`
 
 	// ContractId 所属合同 ID（逻辑 FK → contracts）
 	ContractId string `json:"contractId"`
@@ -1130,6 +1196,9 @@ type SampleReceipt struct {
 	// Inspector 取样人
 	Inspector *string `json:"inspector,omitempty"`
 
+	// InspectorI18n inspector五语孪生（refdata-i18n ①）
+	InspectorI18n *map[string]string `json:"inspectorI18n,omitempty"`
+
 	// InspectorPhone 取样人电话
 	InspectorPhone *string `json:"inspectorPhone,omitempty"`
 
@@ -1142,8 +1211,14 @@ type SampleReceipt struct {
 	// LastSubmittedBy 最近一次提交人
 	LastSubmittedBy *string `json:"lastSubmittedBy,omitempty"`
 
+	// LastSubmittedByI18n lastSubmittedBy五语孪生（refdata-i18n ①）
+	LastSubmittedByI18n *map[string]string `json:"lastSubmittedByI18n,omitempty"`
+
 	// MainEquipment 主要设备
 	MainEquipment *string `json:"mainEquipment,omitempty"`
+
+	// MainEquipmentI18n mainEquipment五语孪生（refdata-i18n ①）
+	MainEquipmentI18n *map[string]string `json:"mainEquipmentI18n,omitempty"`
 
 	// OriginalRecordNo 原始记录编号
 	OriginalRecordNo *string `json:"originalRecordNo,omitempty"`
@@ -1154,11 +1229,20 @@ type SampleReceipt struct {
 	// ProjectName 工程名称
 	ProjectName *string `json:"projectName,omitempty"`
 
+	// ProjectNameI18n 五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）
+	ProjectNameI18n *map[string]string `json:"projectNameI18n,omitempty"`
+
 	// ReceivedBy 接样人
 	ReceivedBy string `json:"receivedBy"`
 
+	// ReceivedByI18n receivedBy五语孪生（refdata-i18n ①）
+	ReceivedByI18n *map[string]string `json:"receivedByI18n,omitempty"`
+
 	// Remark 备注
 	Remark *string `json:"remark,omitempty"`
+
+	// RemarkI18n remark五语孪生（refdata-i18n ①）
+	RemarkI18n *map[string]string `json:"remarkI18n,omitempty"`
 
 	// ReportCode 报告编号
 	ReportCode *string `json:"reportCode,omitempty"`
@@ -1175,11 +1259,20 @@ type SampleReceipt struct {
 	// SampleSource 样品来源
 	SampleSource string `json:"sampleSource"`
 
+	// SampleSourceI18n sampleSource五语孪生（refdata-i18n ①）
+	SampleSourceI18n *map[string]string `json:"sampleSourceI18n,omitempty"`
+
 	// SamplingLocation 取样地点
 	SamplingLocation *string `json:"samplingLocation,omitempty"`
 
+	// SamplingLocationI18n samplingLocation五语孪生（refdata-i18n ①）
+	SamplingLocationI18n *map[string]string `json:"samplingLocationI18n,omitempty"`
+
 	// SupervisorUnit 监理单位
 	SupervisorUnit *string `json:"supervisorUnit,omitempty"`
+
+	// SupervisorUnitI18n supervisorUnit五语孪生（refdata-i18n ①）
+	SupervisorUnitI18n *map[string]string `json:"supervisorUnitI18n,omitempty"`
 
 	// TenantId 租户 ID
 	TenantId string `json:"tenantId"`
@@ -1187,14 +1280,23 @@ type SampleReceipt struct {
 	// TestCategory 检测类别（业务分类文案）
 	TestCategory string `json:"testCategory"`
 
+	// TestCategoryI18n testCategory五语孪生（refdata-i18n ①）
+	TestCategoryI18n *map[string]string `json:"testCategoryI18n,omitempty"`
+
 	// TestEndDate 检测结束日期
 	TestEndDate *string `json:"testEndDate,omitempty"`
 
 	// TestEnvironment 检测环境
 	TestEnvironment *string `json:"testEnvironment,omitempty"`
 
+	// TestEnvironmentI18n testEnvironment五语孪生（refdata-i18n ①）
+	TestEnvironmentI18n *map[string]string `json:"testEnvironmentI18n,omitempty"`
+
 	// TestOperator 检测人员
 	TestOperator *string `json:"testOperator,omitempty"`
+
+	// TestOperatorI18n testOperator五语孪生（refdata-i18n ①）
+	TestOperatorI18n *map[string]string `json:"testOperatorI18n,omitempty"`
 
 	// TestParameters 检测参数 code 数组
 	TestParameters *[]string `json:"testParameters,omitempty"`
@@ -1211,11 +1313,17 @@ type SampleReceipt struct {
 	// Witness 见证人
 	Witness *string `json:"witness,omitempty"`
 
+	// WitnessI18n witness五语孪生（refdata-i18n ①）
+	WitnessI18n *map[string]string `json:"witnessI18n,omitempty"`
+
 	// WitnessPhone 见证人电话
 	WitnessPhone *string `json:"witnessPhone,omitempty"`
 
 	// WitnessUnit 见证单位
 	WitnessUnit *string `json:"witnessUnit,omitempty"`
+
+	// WitnessUnitI18n witnessUnit五语孪生（refdata-i18n ①）
+	WitnessUnitI18n *map[string]string `json:"witnessUnitI18n,omitempty"`
 }
 
 // SsoCallbackRequest defines model for SsoCallbackRequest.
@@ -1266,6 +1374,9 @@ type TestRecord struct {
 
 	// Requirement 技术要求快照（录入时点的要求文案，报告/列表直读）
 	Requirement string `json:"requirement"`
+
+	// RequirementI18n 技术要求快照五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）
+	RequirementI18n *map[string]string `json:"requirementI18n,omitempty"`
 
 	// Result 实测结果快照
 	Result string `json:"result"`
