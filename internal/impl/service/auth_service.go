@@ -38,24 +38,47 @@ const LabAppCode = "lab-management"
 // LabAppCodeEn en 孪生 appCode（B 案镜像波，正典=lab-nextjs menu-snapshot.ts）。
 const LabAppCodeEn = "lab-management-en"
 
-// appCodeForLocale locale → 快照键：en / en- 前缀（大小写不敏感）→ en 孪生键；
-// 其余含空串/乱值 → base 键（正典逐字镜像）。
+// PerLocaleAppCodes saas 侧 per-locale client 五语孪生键全集（五语补全 2026-12-31，
+// oauth_client seeds-i18n；lab-management 本体之外五孪生）。快照存储与 locale 选键
+// 共用此清单——新语言进家族须三处同批：saas client 注册、本清单、appCodeForLocale。
+var PerLocaleAppCodes = []string{
+	"lab-management-tw",
+	LabAppCodeEn,
+	"lab-management-ja",
+	"lab-management-de",
+	"lab-management-es",
+}
+
+// appCodeForLocale locale → 快照键（入参吃全标签如 "zh-TW"/"ja-JP"，调用方勿再截
+// 首主子标签）：五语补全（2026-12-31，alice-ja 空菜单实付）——saas per-locale client
+// 六语齐全，原映射只接了 en 腿 → ja/tw/de/es 用户全空菜单。zh 族拆分在前：zh-TW →
+// -tw，zh/zh-CN/zh-HK 等其余 → base；en/ja/de/es 族 → 对应孪生键；其余（含空串/
+// 乱值）→ base 键（正典=lab-nextjs appCodeForLocale 逐字镜像）。
 func appCodeForLocale(locale string) string {
 	norm := strings.ToLower(strings.TrimSpace(locale))
-	if norm == "en" || strings.HasPrefix(norm, "en-") {
-		return LabAppCodeEn
+	if norm == "" {
+		return LabAppCode
+	}
+	if norm == "zh-tw" || strings.HasPrefix(norm, "zh-tw-") {
+		return "lab-management-tw"
+	}
+	for _, key := range []string{"en", "ja", "de", "es"} {
+		if norm == key || strings.HasPrefix(norm, key+"-") {
+			return "lab-management-" + key
+		}
 	}
 	return LabAppCode
 }
 
-// menusAppCodeFrom Accept-Language 首主子标签解析 → 快照键（正典=lab-nextjs menus
-// route）：逗号切首段 → 分号截 → trim → 按 - 截主子标签 → appCodeForLocale。
+// menusAppCodeFrom Accept-Language 首段解析 → 快照键（正典=lab-nextjs menus route，
+// 五语补全 2026-12-31）：逗号切首段 → 分号截 → trim，**全标签**透传 appCodeForLocale
+// ——zh-TW 不能被截成 zh（tw 键永远选不中的实付指纹）；无头/乱值回退 base 键。
 func menusAppCodeFrom(header string) string {
 	if header == "" {
 		return appCodeForLocale("")
 	}
 	head := strings.TrimSpace(strings.Split(strings.Split(header, ",")[0], ";")[0])
-	return appCodeForLocale(strings.Split(head, "-")[0])
+	return appCodeForLocale(head)
 }
 
 // SaasAPI saas IdP 出站端口（*saas.HTTPClient 满足；测试注入 fake 用缝）。
@@ -462,8 +485,9 @@ func (s *AuthService) fetchTenantNames(ctx context.Context, userID, accessToken 
 }
 
 // cacheMenus SSO/refresh 时点唯一持有 saas accessToken 的窗口，顺手拉菜单快照
-// （失败不阻塞）。B 案镜像波：无参全量拉 Map<appCode, tree>，双键落快照；saas 侧
-// 缺键如实补空树（不跨键 fallback，正典=lab-nextjs menu-snapshot.ts）。
+// （失败不阻塞）。B 案镜像波：无参全量拉 Map<appCode, tree>，全部 appCode 键都落
+// 快照；saas 侧缺键如实补空树（不跨键 fallback，正典=lab-nextjs menu-snapshot.ts）。
+// 五语补全（2026-12-31）：双键扩六键（base + 五 per-locale 孪生）。
 func (s *AuthService) cacheMenus(ctx context.Context, userID, accessToken string) {
 	if userID == "" || accessToken == "" {
 		return
@@ -473,10 +497,12 @@ func (s *AuthService) cacheMenus(ctx context.Context, userID, accessToken string
 		slog.Warn("menu snapshot fetch failed", "user", userID, "err", err)
 		return
 	}
-	s.menuCache.Put(userID, map[string][]map[string]any{
-		LabAppCode:   s.mapper.Map(menuMap[LabAppCode]),
-		LabAppCodeEn: s.mapper.Map(menuMap[LabAppCodeEn]),
-	})
+	keys := append([]string{LabAppCode}, PerLocaleAppCodes...)
+	snapshot := make(map[string][]map[string]any, len(keys))
+	for _, key := range keys {
+		snapshot[key] = s.mapper.Map(menuMap[key])
+	}
+	s.menuCache.Put(userID, snapshot)
 }
 
 // cacheMenusWithServiceAccount 密码登录路径：服务账号登 saas 换 token 再拉菜单（失败只 warn）。

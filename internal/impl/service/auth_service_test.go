@@ -70,6 +70,10 @@ const fakeMenuTree = `[
 // fakeMenuTreeEn en 孪生树（B 案镜像波：saas lab-management-en appCode 菜单）。
 const fakeMenuTreeEn = `[{"id":"e0","code":"dash-en","title":"Dashboard","type":"page","sortOrder":1}]`
 
+// fakeMenuTreeTw / fakeMenuTreeJa 五语孪生树（五语补全批：per-locale appCode 菜单）。
+const fakeMenuTreeTw = `[{"id":"w0","code":"dash-tw","title":"儀表板","type":"page","sortOrder":1}]`
+const fakeMenuTreeJa = `[{"id":"j0","code":"dash-ja","title":"ダッシュボード","type":"page","sortOrder":1}]`
+
 func fakeWhoamiUser() map[string]any {
 	return map[string]any{"id": "saas-1", "username": "alice", "email": "alice@x.uk",
 		"displayName": "", "currentTenantId": "uuid-1"}
@@ -721,6 +725,110 @@ func TestMenusSaasEnKeyMissingEmptyTreeAsHit(t *testing.T) {
 	nodes := tree.([]map[string]any)
 	if len(nodes) != 0 {
 		t.Fatalf("en 键应空树: %v", nodes)
+	}
+}
+
+// TestAppCodeForLocaleFiveLocaleFamilies 五语补全（2026-12-31，alice-ja 空菜单实付）：
+// ja/de/es 族（精确或 - 子标签，大小写不敏感）→ 对应 per-locale 孪生键；zh-TW 族 →
+// -tw 孪生键（zh 族拆分）；zh/zh-CN/garbage → base 键。入参吃全标签。
+// fn: M01.F04.I01
+func TestAppCodeForLocaleFiveLocaleFamilies(t *testing.T) {
+	for locale, want := range map[string]string{
+		"ja":         "lab-management-ja",
+		"ja-JP":      "lab-management-ja",
+		"JA":         "lab-management-ja",
+		"de":         "lab-management-de",
+		"de-DE":      "lab-management-de",
+		"es":         "lab-management-es",
+		"es-ES":      "lab-management-es",
+		"zh-TW":      "lab-management-tw",
+		"zh-tw":      "lab-management-tw",
+		"zh-tw-Hant": "lab-management-tw",
+		"zh":         LabAppCode,
+		"zh-CN":      LabAppCode,
+		"zh-HK":      LabAppCode,
+		"":           LabAppCode,
+		"   ":        LabAppCode,
+		"garbage!!":  LabAppCode,
+		"java":       LabAppCode,
+		"denmark":    LabAppCode,
+		"estonia":    LabAppCode,
+	} {
+		if got := appCodeForLocale(locale); got != want {
+			t.Fatalf("appCodeForLocale(%q)=%q，应 %q", locale, got, want)
+		}
+	}
+}
+
+// TestMenusAcceptLanguageFullTagTwAndJa 五语补全（2026-12-31）：AL 头首段全标签透传
+// appCodeForLocale——zh-TW 不能被截成 zh（tw 键永远选不中的实付指纹）。
+// fn: M01.F04.I01
+func TestMenusAcceptLanguageFullTagTwAndJa(t *testing.T) {
+	setJWTEnv(t)
+	svc := newTestService(okLoginFake(t))
+	svc.menuCache.Put("saas-1", map[string][]map[string]any{
+		"lab-management-tw": saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTreeTw)),
+		"lab-management-ja": saas.NewMenuMapper().Map(mustJSONSlice(t, fakeMenuTreeJa)),
+	})
+	tw, err := svc.Menus(map[string]any{"sub": "saas-1"}, "zh-TW,zh;q=0.9")
+	if err != nil {
+		t.Fatalf("zh-TW 头不应错: %v", err)
+	}
+	twNodes := tw.([]map[string]any)
+	if len(twNodes) != 1 || twNodes[0]["id"] != "w0" || twNodes[0]["label"] != "儀表板" {
+		t.Fatalf("zh-TW 头应取 tw 孪生树: %v", twNodes)
+	}
+	ja, err := svc.Menus(map[string]any{"sub": "saas-1"}, "ja-JP,ja;q=0.9")
+	if err != nil {
+		t.Fatalf("ja-JP 头不应错: %v", err)
+	}
+	jaNodes := ja.([]map[string]any)
+	if len(jaNodes) != 1 || jaNodes[0]["id"] != "j0" || jaNodes[0]["label"] != "ダッシュボード" {
+		t.Fatalf("ja-JP 头应取 ja 孪生树: %v", jaNodes)
+	}
+}
+
+// TestCacheMenusFillsSixKeys 五语补全（2026-12-31，alice-ja 空菜单实付）：cacheMenus
+// 六键落存（base + 五 per-locale 孪生）；saas 只回 lab-management-ja → ja 可读，
+// 其余五键如实存空树（键缺失才是 miss，不跨键 fallback，断言空不断言异常）。
+// fn: M01.F04.I01
+func TestCacheMenusFillsSixKeys(t *testing.T) {
+	setJWTEnv(t)
+	fake := okLoginFake(t)
+	fake.menusMap = map[string][]any{"lab-management-ja": mustJSONSlice(t, fakeMenuTreeJa)}
+	svc := newTestService(fake)
+	svc.cacheMenus(context.Background(), "saas-1", "saas-at")
+	v, ok := svc.menuCache.Get("saas-1")
+	if !ok {
+		t.Fatal("菜单快照应已写")
+	}
+	snapshot, ok := v.(map[string][]map[string]any)
+	if !ok {
+		t.Fatalf("快照应为 map 树: %T", v)
+	}
+	// 六键齐全：base + tw/en/ja/de/es
+	wantKeys := []string{
+		LabAppCode,
+		"lab-management-tw", LabAppCodeEn, "lab-management-ja",
+		"lab-management-de", "lab-management-es",
+	}
+	if len(snapshot) != len(wantKeys) {
+		t.Fatalf("快照应 %d 键，得 %d: %v", len(wantKeys), len(snapshot), snapshot)
+	}
+	ja := snapshot["lab-management-ja"]
+	if len(ja) != 1 || ja[0]["label"] != "ダッシュボード" {
+		t.Fatalf("ja 键应可读孪生树: %v", ja)
+	}
+	// saas 缺的键如实存空树（不跨键 fallback）
+	for _, key := range wantKeys {
+		if key == "lab-management-ja" {
+			continue
+		}
+		if tree, exist := snapshot[key]; !exist {
+			t.Fatalf("键 %s 缺失——应补空树非缺键", key)
+		} else if len(tree) != 0 {
+			t.Fatalf("键 %s 应空树: %v", key, tree)
+		}
 	}
 }
 
