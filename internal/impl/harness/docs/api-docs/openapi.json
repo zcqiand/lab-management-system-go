@@ -2913,7 +2913,7 @@
     },
     "/api/contracts": {
       "get": {
-        "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
+        "description": "分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。",
         "operationId": "Contracts_listContracts",
         "parameters": [
           {
@@ -2968,13 +2968,13 @@
                       "type": "array"
                     },
                     "page": {
-                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 1,
                       "format": "int32",
                       "type": "integer"
                     },
                     "pageSize": {
-                      "description": "当前实现仅回显，不切片。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 20,
                       "format": "int32",
                       "type": "integer"
@@ -3349,7 +3349,7 @@
     },
     "/api/receipts": {
       "get": {
-        "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
+        "description": "分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。",
         "operationId": "Receipts_listReceipts",
         "parameters": [
           {
@@ -3422,13 +3422,13 @@
                       "type": "array"
                     },
                     "page": {
-                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 1,
                       "format": "int32",
                       "type": "integer"
                     },
                     "pageSize": {
-                      "description": "当前实现仅回显，不切片。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 20,
                       "format": "int32",
                       "type": "integer"
@@ -4029,7 +4029,7 @@
     },
     "/api/samples": {
       "get": {
-        "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
+        "description": "分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。",
         "operationId": "Samples_listSamples",
         "parameters": [
           {
@@ -4084,13 +4084,13 @@
                       "type": "array"
                     },
                     "page": {
-                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 1,
                       "format": "int32",
                       "type": "integer"
                     },
                     "pageSize": {
-                      "description": "当前实现仅回显，不切片。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 20,
                       "format": "int32",
                       "type": "integer"
@@ -4429,7 +4429,7 @@
     },
     "/api/test-records": {
       "get": {
-        "description": "分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。",
+        "description": "分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。",
         "operationId": "TestRecords_listTestRecords",
         "parameters": [
           {
@@ -4484,13 +4484,13 @@
                       "type": "array"
                     },
                     "page": {
-                      "description": "当前实现仅回显，不切片：参照实现返回全量，无分页语义。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 1,
                       "format": "int32",
                       "type": "integer"
                     },
                     "pageSize": {
-                      "description": "当前实现仅回显，不切片。",
+                      "description": "通用分页参数；具体语义以各 op 级 @doc 为准。",
                       "example": 20,
                       "format": "int32",
                       "type": "integer"
