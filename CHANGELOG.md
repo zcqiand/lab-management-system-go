@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+- **shared 5.147 分页 @doc 校准镜像（2027-01-01，shared 0888649）**：gen-shared regen
+  生成物（op/model 描述注释面漂移，纯描述零线格式）；shared 侧通用 `Page<T>` 中性化 +
+  切片域 8 op 语义落定见 shared CHANGELOG 正典条。
+
+
 - fix(menus): **菜单五语映射补全——ja/tw/de/es 空菜单修复（2026-12-31，alice-ja 空菜单实付）**——saas 侧 2026-12-28 起 per-locale oauth client 六语齐全（`lab-management-tw/en/ja/de/es`），但本仓 B 案镜像只接了 en 腿：`appCodeForLocale` 只映射 en→`lab-management-en` 其余回 base，ja/tw/de/es 用户菜单全空（zh 幸存=base 键、en 幸存=en 腿，与「目前就中文和en可以」吻合）；第二处伤=controller 层 `menusAppCodeFrom` AL 头截首主子标签（zh-TW→zh）致 tw 键选不中。修复三处（正典=lab-nextjs menu-snapshot.ts 81a5c06 / springboot 7fc4f72 同形状）：①`appCodeForLocale` 吃全标签——zh-tw/zh-tw- 前缀→`-tw`，en/ja/de/es 精确或 `-` 前缀→对应孪生键（大小写不敏感），其余→base；②新增 `PerLocaleAppCodes` 五孪生清单，`cacheMenus` 双键扩六键（base+五孪生，saas 缺键如实存空树）；③`menusAppCodeFrom` 删 `split("-")[0]` 截断——AL 头首段（逗号切→分号截→trim）全标签透传。TDD：红证 gate L4 FAIL 2026-12-31T21:11:38+0800（三新例齐红：五语族映射/zh-TW+ja-JP 头透传/六键落存）→出红→实现→L4 绿，L0-L5 全门绿。新测 3 例（fn: M01.F04.I01）。兄弟仓同步清单：nextjs(81a5c06)/springboot(7fc4f72)/aspnetcore(45936b5) 已收官，react/vue/angular/flutter 前端透传镜像批进行中，kotlin/laravel/django/rails/fastapi 后端镜像另批。
 - chore(gen-shared): **参考数据五语孪生契约扩面 regen（2026-12-29，refdata-i18n ①数据孪生 Task 7）**——shared 契约 66 处 `*I18n?: Record<string,string>` 孪生出参（十域），gen-shared regen 生成区 4 文件 +372（generated/api_manifest + internal/gen/api + api-docs/openapi.json，111 处 I18n），零意外 diff（只多 i18n）。兄弟仓同步清单：rails/fastapi/django 同批；kotlin/android/harmonyos/swift/flutter/aspnetcore/springboot codegen 先行同批；TS 五前端同批。
 - feat(auth): **菜单 i18n B 案镜像波（2026-12-29，正典=lab-nextjs menu-snapshot.ts/menus route）**——快照存储改双树 `map[appCode]tree`（base `lab-management` + en 孪生 `lab-management-en`）+ `appCodeForLocale`（en/en- 前缀大小写不敏感→en 孪生键；其余含空串/乱值→base）+ `menusAppCodeFrom`（Accept-Language 首主子标签：逗号切首段→分号截→trim→按 - 截主子标签）+ `SaasAPI.ListMyMenus`→`ListMyMenusMap`（无参全量拉 Map<appCode,tree>，saas 侧缺键如实补空树落双键，不跨键 fallback）+ `Menus(claims, acceptLanguage)` 双参键缺失才 503（空树 as-hit 200 []，语义翻转自 len>0 判定）；HTTP handler 透传 `Accept-Language`。TDD：4 新例（appCodeForLocale 8 断言/en 头选键/缺键 503 直塞缓存/cacheMenus 缺键补空 as-hit）+ 3 处旧测适配（cache 双树形状/handler 登录路径 as-hit 200），红证 L4 编译红 2026-12-29T02:12→02:15 两轮在案。契约零改动（行为扩展，CT 同步面=0）。门 L0-L5 exit 0。兄弟仓同步清单：aspnetcore(e2c12f2)/rails(1976364)/fastapi(34df056)/laravel(f4b9a53)/django(c9389b2)/kotlin(57de205) 已先行同批，react/vue/angular 前端透传另批。
